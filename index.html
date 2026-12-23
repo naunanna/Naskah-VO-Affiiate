@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio VO Affiliate</title>
+<meta name="claude:search" content="Alat berbahasa Indonesia untuk membuat naskah voice over video affiliate. Pengguna mengisi data produk lalu mendapat beberapa pilihan hook, naskah, caption, dan bisa mendengarkan pratinjau suara.">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff3c4;--card:#fff;--ink:#231b10;--mute:#6b6048;--line:#e8d68f;--acc:#d0181f;--on:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#191510;--card:#272117;--ink:#fff6d5;--mute:#c6bb98;--line:#4f4428;--acc:#ffd428;--on:#231b10;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#191510;--card:#272117;--ink:#fff6d5;--mute:#c6bb98;--line:#4f4428;--acc:#ffd428;--on:#231b10;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px 14px 40px}
+header{background:var(--acc);color:var(--on);border-radius:20px;padding:24px 20px}
+h1{font:400 clamp(32px,9vw,52px)/1.1 Anton,Impact,sans-serif;margin:0 0 6px}header p{margin:0}
+h2{font:400 22px/1.3 Anton,Impact,sans-serif;margin:0 0 6px}
+nav{display:flex;gap:6px;margin:14px 0}nav button{flex:1;margin:0}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card,.v{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:11px}
+input[type=file]{border-style:dashed;border-color:var(--acc);padding:26px 12px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row>div{flex:1 1 180px}
+#thumbs{display:flex;gap:8px;margin-top:8px}#thumbs img{width:72px;height:72px;object-fit:cover;border-radius:10px}
+#opts{display:flex;flex-wrap:wrap;gap:8px}
+#opts label{font-weight:400;margin:0;border:2px solid var(--line);border-radius:99px;padding:6px 14px;cursor:pointer}
+#opts label:has(:checked){border-color:var(--acc);font-weight:600}#opts input{width:auto;accent-color:var(--acc);margin-right:6px}
+button{font:600 15px Figtree,system-ui,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px 16px;margin:10px 6px 0 0;cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--on);width:100%;font-size:19px;padding:15px;margin:0}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#msg{position:fixed;left:14px;right:14px;bottom:0;margin:0 auto calc(12px + env(safe-area-inset-bottom,0px));max-width:680px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;z-index:5;cursor:pointer}
+#msg:empty{display:none}
+.hook{font:400 26px/1.3 Anton,Impact,sans-serif;color:var(--acc);margin:0 0 10px}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Studio VO Affiliate</h1>
+<p>Isi data produk, pilih gaya, dapatkan 3 naskah siap tes.</p>
+</header>
+<nav><button data-t="t1" aria-pressed="true">Buat naskah</button><button data-t="t2" aria-pressed="false">Bank hook</button><button data-t="t3" aria-pressed="false">Hasil tes</button></nav>
+<section id="t1">
+<div class="card"><h2>1. Produkmu</h2>
+<div id="imgbox"><label for="img">Screenshot deskripsi produk (maks. 3)</label><input id="img" type="file" accept="image/png,image/jpeg,image/webp" multiple><div id="thumbs"></div><button id="read">Baca ulang teks</button></div>
+<label for="p">Nama produk</label><input id="p" placeholder="Contoh: rak bumbu putar 2 tingkat">
+<label for="f">Keunggulan yang benar-benar ada, plus harga atau promo</label><textarea id="f" rows="4" placeholder="Muat 16 botol, bisa diputar, harga Rp45 ribu"></textarea>
+<label for="t">Target pembeli dan masalahnya</label><input id="t" placeholder="Ibu muda yang dapurnya berantakan">
+</div>
+<div class="card"><h2>2. Gaya naskah</h2>
+<div class="row">
+<div><label for="pf">Platform</label><select id="pf"><option>TikTok</option><option>Instagram Reels</option><option>Shopee Video</option></select></div>
+<div><label for="s">Gaya bicara</label><select id="s"><option>Curhat santai</option><option>Heboh semangat</option><option>Elegan tenang</option><option>Lucu ceplas-ceplos</option></select></div>
+<div><label for="d">Durasi</label><select id="d"><option value="15">15 detik</option><option value="30" selected>30 detik</option><option value="45">45 detik</option></select></div>
+<div><label for="r">Kecepatan suara pratinjau</label><select id="r"><option value="1">Normal</option><option value="1.2" selected>Agak cepat</option><option value="1.4">Cepat</option></select></div>
+</div>
+<label>Tambahan script (opsional)</label>
+<div id="opts">
+<label><input type="checkbox" value="sebutkan harga atau promo dari fakta"> Sebut harga atau promo</label>
+<label><input type="checkbox" value="jawab satu keberatan pembeli memakai fakta produk"> Jawab keraguan pembeli</label>
+<label><input type="checkbox" value="akhiri dengan ajakan klik keranjang kuning" checked> Ajakan klik keranjang</label>
+<label><input type="checkbox" value="akhiri dengan pertanyaan yang memancing komentar"> Pancingan komentar</label>
+</div>
+<label for="own">Script atau kalimat sendiri (boleh dikosongkan)</label><textarea id="own" rows="3" placeholder="Kalimat yang ingin dimasukkan ke naskah"></textarea>
+</div>
+<button class="main" id="go" hidden></button>
+<div class="card"><h2>3. Buat naskah</h2>
+<p>Salin prompt, tempel di chat AI (lampirkan foto produk bila perlu), lalu salin jawabannya ke kotak ini.</p>
+<button id="cp">Salin prompt</button>
+<label for="paste">Jawaban dari AI</label><textarea id="paste" rows="5"></textarea>
+<button id="show">Tampilkan naskah</button></div>
+<div id="out" style="margin-top:14px"></div>
+</section>
+<section id="t2" class="card" hidden>
+<h2>Bank hook</h2>
+<p><small>Tekan “Simpan hook” pada naskah. Tersimpan hanya di browser ini.</small></p>
+<div id="bank"></div>
+</section>
+<section id="t3" class="card" hidden>
+<h2>Catatan hasil tes</h2>
+<label for="ln">Hook atau judul video</label><input id="ln">
+<div class="row"><div><label for="lv">Jumlah tayangan</label><input id="lv" type="number" min="0"></div><div><label for="lr">Bertahan di 3 detik (%)</label><input id="lr" type="number" min="0" max="100"></div><div><label for="lk">Klik keranjang</label><input id="lk" type="number" min="0"></div></div>
+<button id="ladd">Simpan hasil</button>
+<p><small>Tersimpan hanya di browser ini.</small></p>
+<div id="log"></div>
+</section>
+<p id="msg" role="status" title="Ketuk untuk menutup"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let sample=null;
+function prompt_(){
+const d=+$('d').value;
+return `Kamu copywriter video affiliate Indonesia. Tulis 3 naskah voice over dengan sudut berbeda (masalah, penasaran, perbandingan).
+Produk: ${$('p').value.trim()}
+Fakta: ${$('f').value.trim()}
+Target: ${$('t').value.trim()||'umum'}
+Platform: ${$('pf').value}, sesuaikan bahasa ajakan dan caption (keranjang kuning hanya untuk TikTok).
+Gaya: ${$('s').value}. Durasi ${d} detik, sekitar ${Math.round(d*2.4)} kata.
+Struktur: hook 3 detik yang menghentikan scroll, masalah, solusi, bukti dari fakta. Bahasa lisan, kalimat pendek.
+Bagian tambahan: ${[...document.querySelectorAll('#opts input:checked')].map(c=>c.value).join('; ')||'tidak ada, jangan beri ajakan penutup'}.
+${$('own').value.trim()?'Masukkan kalimat dari penjual ini secara natural: '+$('own').value.trim():''}
+Hanya gunakan fakta di atas. Jangan mengarang testimoni, pengalaman pribadi, stok terbatas, diskon, atau klaim kesehatan.
+Balas HANYA JSON: {"variasi":[{"sudut":"","hook":"","naskah":"lanjutan setelah hook","storyboard":[{"detik":"0-3","shot":"apa yang direkam","teks":"teks di layar"}],"caption":"caption dengan hashtag, sebutkan bahwa ini link affiliate"}]}`;
+}
+async function copy(t,b){
+const old=b.textContent;
+try{await navigator.clipboard.writeText(t);b.textContent='Tersalin'}
+catch(e){const a=document.createElement('textarea');a.value=t;b.after(a);a.select();b.textContent='Salin manual dari kotak'}
+setTimeout(()=>b.textContent=old,1800);
+}
+function el(tag,text,parent){const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e}
+function btn(label,parent,fn){const b=el('button',label,parent);b.onclick=()=>fn(b);return b}
+function render(list){
+const o=$('out');o.textContent='';
+list.forEach(v=>{
+const s=el('div',null,o);s.className='v';
+el('h2',v.sudut,s);
+el('p',v.hook,s).className='hook';
+const a=el('textarea',v.hook+' '+v.naskah,s);a.rows=8;a.setAttribute('aria-label','Naskah '+v.sudut);
+const info=el('small','',s);
+const warn=el('p','',s);warn.style.color='var(--acc)';
+const count=()=>{const n=a.value.trim().split(/\s+/).length;info.textContent=n+' kata, kira-kira '+Math.round(n/2.4)+' detik';
+const bad=(a.value+' '+v.caption).match(RISK);warn.textContent=bad?'Periksa klaim ini: '+[...new Set(bad.map(x=>x.toLowerCase()))].join(', '):'Tidak ada kata berisiko dari daftar pengecek. Tetap cek faktanya.'};
+a.oninput=count;count();
+if(Array.isArray(v.storyboard)){el('strong','Storyboard',s);const u=el('ul',null,s);v.storyboard.forEach(x=>el('li','Detik '+x.detik+': '+x.shot+'. Teks layar: '+x.teks,u))}
+else if(v.adegan)el('p','Visual: '+v.adegan,s);
+btn('Simpan hook',s,b=>{if(!bank.includes(v.hook))bank.push(v.hook);saveBank();b.textContent='Hook tersimpan'});
+el('p',v.caption,s);
+btn('Dengarkan',s,()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(a.value);u.lang='id-ID';u.rate=+$('r').value;speechSynthesis.speak(u)}catch(e){$('msg').textContent='Perangkat ini tidak mendukung pratinjau suara.'}});
+btn('Berhenti',s,()=>{try{speechSynthesis.cancel()}catch(e){}});
+btn('Salin naskah',s,b=>copy(a.value,b));
+btn('Salin caption',s,b=>copy(v.caption,b));
+btn('Catat hasil tes',s,()=>{show('t3');$('ln').value=v.hook;$('lv').focus()});
+});
+}
+const RISK=/dijamin|pasti (?:laku|sembuh|berhasil|putih|kurus)|100\s?%|ampuh|menyembuhkan|mengobati|tanpa efek samping|permanen|instan|memutihkan|pelangsing|turun berat|nomor satu|no\.? ?1|terbaik|termurah|stok terbatas|hari ini saja/gi;
+let logs=[];
+try{const l=JSON.parse(localStorage.getItem('volog'));if(Array.isArray(l))logs=l}catch(e){}
+function drawLog(){
+const o=$('log');o.textContent='';
+const rate=x=>x.v?x.k/x.v*100:0;
+[...logs].sort((a,b)=>rate(b)-rate(a)).forEach((x,i)=>{
+const p=el('p',(i===0&&logs.length>1?'Klik tertinggi: ':'')+x.n+'. '+x.v+' tayangan, retensi '+x.r+'%, klik '+rate(x).toFixed(1)+'% ',o);
+btn('Hapus',p,()=>{logs.splice(logs.indexOf(x),1);saveLog()});
+});
+}
+function saveLog(){try{localStorage.setItem('volog',JSON.stringify(logs))}catch(e){}drawLog()}
+$('ladd').onclick=()=>{
+const n=$('ln').value.trim(),v=+$('lv').value;
+if(!n||!v){$('msg').textContent='Isi judul hook dan jumlah tayangan dulu.';$('msg').scrollIntoView({block:'center'});return}
+logs.push({n,v,r:+$('lr').value,k:+$('lk').value});saveLog();
+['ln','lv','lr','lk'].forEach(i=>$(i).value='');
+};
+drawLog();
+function show(t){
+['t1','t2','t3'].forEach(i=>$(i).hidden=i!==t);
+document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+$('msg').onclick=()=>$('msg').textContent='';
+$('img').onchange=()=>{
+$('thumbs').textContent='';
+[...$('img').files].slice(0,3).forEach(x=>{const i=el('img',null,$('thumbs'));i.alt=x.name;const r=new FileReader();r.onload=()=>i.src=r.result;r.readAsDataURL(x)});
+if($('img').files.length&&!$('read').disabled)$('read').click();
+};
+let bank=[];
+try{const h=JSON.parse(localStorage.getItem('vobank'));if(Array.isArray(h))bank=h}catch(e){}
+function drawBank(){
+const o=$('bank');o.textContent='';
+if(!bank.length){el('p','Belum ada hook tersimpan.',o);return}
+bank.forEach(h=>{
+const p=el('p',h+' ',o);
+btn('Pakai',p,()=>{show('t1');$('own').value='Gunakan pola hook ini, sesuaikan dengan produk: '+h;$('own').scrollIntoView({block:'center'})});
+btn('Hapus',p,()=>{bank.splice(bank.indexOf(h),1);saveBank()});
+});
+}
+function saveBank(){try{localStorage.setItem('vobank',JSON.stringify(bank))}catch(e){}drawBank()}
+drawBank();
+function ready(){
+if($('p').value.trim()&&$('f').value.trim())return true;
+$('msg').textContent='Isi nama produk dan keunggulannya dulu.';return false;
+}
+$('show').onclick=()=>{
+try{const t=$('paste').value;const r=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+if(!Array.isArray(r.variasi)||!r.variasi.length)throw 0;
+render(r.variasi);try{localStorage.setItem('vo',JSON.stringify(r.variasi))}catch(e){}
+$('out').scrollIntoView({behavior:'smooth'});$('msg').textContent='Naskah tampil. Cek klaimnya sebelum direkam.';
+}catch(e){$('msg').textContent='Jawaban belum terbaca. Salin seluruh jawaban AI, dari tanda { sampai }.'}
+};
+$('cp').onclick=()=>{if(ready())copy(prompt_(),$('cp'))};
+$('go').onclick=async()=>{
+if(!ready())return;
+if(!sample){$('msg').textContent='Pembuatan otomatis tidak tersedia di tampilan ini. Pakai “Salin prompt saja”, lalu tempel di chat AI.';return}
+$('go').disabled=true;$('msg').textContent='Sedang menulis naskah…';
+try{
+const r=await sample.json(prompt_(),{cache:false});
+render(r.variasi);try{localStorage.setItem('vo',JSON.stringify(r.variasi))}catch(e){}
+$('out').scrollIntoView({behavior:'smooth'});$('msg').textContent='Selesai. Cek lagi kebenaran klaimnya sebelum direkam.';
+}catch(e){$('msg').textContent='Naskah belum berhasil dibuat. Tunggu sebentar, lalu coba lagi.'}
+$('go').disabled=false;
+};
+$('read').onclick=async()=>{
+const files=[...$('img').files].slice(0,3);
+if(!files.length){$('msg').textContent='Pilih screenshotnya dulu.';return}
+if(!window.Tesseract){$('msg').textContent='Pembaca teks belum termuat. Cek internet, lalu muat ulang halaman.';return}
+$('read').disabled=true;let w;
+try{
+$('msg').textContent='Menyiapkan pembaca teks, pertama kali agak lama…';
+w=await Tesseract.createWorker(['ind','eng']);
+let text='';
+for(let i=0;i<files.length;i++){$('msg').textContent='Membaca gambar '+(i+1)+' dari '+files.length+'…';text+=(await w.recognize(files[i])).data.text+'\n'}
+text=text.trim();
+if(!text)throw 0;
+$('f').value=($('f').value.trim()?$('f').value.trim()+'\n':'')+text;
+$('msg').textContent='Teks masuk ke kolom keunggulan. Rapikan yang salah baca, lalu isi nama produk.';
+}catch(e){$('msg').textContent='Teks belum terbaca. Pakai screenshot yang lebih jelas, atau ketik manual.'}
+finally{if(w)await w.terminate();$('read').disabled=false}
+};
+try{const v=JSON.parse(localStorage.getItem('vo'));if(v)render(v)}catch(e){}
+(async()=>{try{sample=window.claude?await window.claude.use('sample'):null;if(sample&&(await sample.limits()).images)$('imgbox').hidden=false}catch(e){}})();
+</script>
+</body>
+</html>
