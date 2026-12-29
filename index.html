@@ -1,229 +1,1377 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Studio VO Affiliate</title>
-<meta name="claude:search" content="Alat berbahasa Indonesia untuk membuat naskah voice over video affiliate. Pengguna mengisi data produk lalu mendapat beberapa pilihan hook, naskah, caption, dan bisa mendengarkan pratinjau suara.">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#fff3c4;--card:#fff;--ink:#231b10;--mute:#6b6048;--line:#e8d68f;--acc:#d0181f;--on:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#191510;--card:#272117;--ink:#fff6d5;--mute:#c6bb98;--line:#4f4428;--acc:#ffd428;--on:#231b10;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#191510;--card:#272117;--ink:#fff6d5;--mute:#c6bb98;--line:#4f4428;--acc:#ffd428;--on:#231b10;color-scheme:dark}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
-main{max-width:720px;margin:auto;padding:16px 14px 40px}
-header{background:var(--acc);color:var(--on);border-radius:20px;padding:24px 20px}
-h1{font:400 clamp(32px,9vw,52px)/1.1 Anton,Impact,sans-serif;margin:0 0 6px}header p{margin:0}
-h2{font:400 22px/1.3 Anton,Impact,sans-serif;margin:0 0 6px}
-nav{display:flex;gap:6px;margin:14px 0}nav button{flex:1;margin:0}
-nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.card,.v{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
-label{display:block;font-weight:600;margin:12px 0 4px}
-input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:11px}
-input[type=file]{border-style:dashed;border-color:var(--acc);padding:26px 12px;cursor:pointer}
-.row{display:flex;flex-wrap:wrap;gap:10px}.row>div{flex:1 1 180px}
-#thumbs{display:flex;gap:8px;margin-top:8px}#thumbs img{width:72px;height:72px;object-fit:cover;border-radius:10px}
-#opts{display:flex;flex-wrap:wrap;gap:8px}
-#opts label{font-weight:400;margin:0;border:2px solid var(--line);border-radius:99px;padding:6px 14px;cursor:pointer}
-#opts label:has(:checked){border-color:var(--acc);font-weight:600}#opts input{width:auto;accent-color:var(--acc);margin-right:6px}
-button{font:600 15px Figtree,system-ui,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px 16px;margin:10px 6px 0 0;cursor:pointer}
-button.main{background:var(--acc);border-color:var(--acc);color:var(--on);width:100%;font-size:19px;padding:15px;margin:0}
-button:disabled{opacity:.6;cursor:wait}
-:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#msg{position:fixed;left:14px;right:14px;bottom:0;margin:0 auto calc(12px + env(safe-area-inset-bottom,0px));max-width:680px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;z-index:5;cursor:pointer}
-#msg:empty{display:none}
-.hook{font:400 26px/1.3 Anton,Impact,sans-serif;color:var(--acc);margin:0 0 10px}
-small{color:var(--mute)}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AffiliateVO Pro - Generator 3 Variasi VO Full</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b1020;
+      color: #f1f5f9;
+    }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    .mirror-text { transform: scaleX(-1); }
+    .glass-card {
+      background: rgba(18, 25, 48, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .accent-grad {
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    }
+  </style>
 </head>
-<body>
-<main>
-<header>
-<h1>Studio VO Affiliate</h1>
-<p>Isi data produk, pilih gaya, dapatkan 3 naskah siap tes.</p>
-</header>
-<nav><button data-t="t1" aria-pressed="true">Buat naskah</button><button data-t="t2" aria-pressed="false">Bank hook</button><button data-t="t3" aria-pressed="false">Hasil tes</button></nav>
-<section id="t1">
-<div class="card"><h2>1. Produkmu</h2>
-<div id="imgbox"><label for="img">Screenshot deskripsi produk (maks. 3)</label><input id="img" type="file" accept="image/png,image/jpeg,image/webp" multiple><div id="thumbs"></div><button id="read">Baca ulang teks</button></div>
-<label for="p">Nama produk</label><input id="p" placeholder="Contoh: rak bumbu putar 2 tingkat">
-<label for="f">Keunggulan yang benar-benar ada, plus harga atau promo</label><textarea id="f" rows="4" placeholder="Muat 16 botol, bisa diputar, harga Rp45 ribu"></textarea>
-<label for="t">Target pembeli dan masalahnya</label><input id="t" placeholder="Ibu muda yang dapurnya berantakan">
-</div>
-<div class="card"><h2>2. Gaya naskah</h2>
-<div class="row">
-<div><label for="pf">Platform</label><select id="pf"><option>TikTok</option><option>Instagram Reels</option><option>Shopee Video</option></select></div>
-<div><label for="s">Gaya bicara</label><select id="s"><option>Curhat santai</option><option>Heboh semangat</option><option>Elegan tenang</option><option>Lucu ceplas-ceplos</option></select></div>
-<div><label for="d">Durasi</label><select id="d"><option value="15">15 detik</option><option value="30" selected>30 detik</option><option value="45">45 detik</option></select></div>
-<div><label for="r">Kecepatan suara pratinjau</label><select id="r"><option value="1">Normal</option><option value="1.2" selected>Agak cepat</option><option value="1.4">Cepat</option></select></div>
-</div>
-<label>Tambahan script (opsional)</label>
-<div id="opts">
-<label><input type="checkbox" value="sebutkan harga atau promo dari fakta"> Sebut harga atau promo</label>
-<label><input type="checkbox" value="jawab satu keberatan pembeli memakai fakta produk"> Jawab keraguan pembeli</label>
-<label><input type="checkbox" value="akhiri dengan ajakan klik keranjang kuning" checked> Ajakan klik keranjang</label>
-<label><input type="checkbox" value="akhiri dengan pertanyaan yang memancing komentar"> Pancingan komentar</label>
-</div>
-<label for="own">Script atau kalimat sendiri (boleh dikosongkan)</label><textarea id="own" rows="3" placeholder="Kalimat yang ingin dimasukkan ke naskah"></textarea>
-</div>
-<button class="main" id="go" hidden></button>
-<div class="card"><h2>3. Buat naskah</h2>
-<p>Salin prompt, tempel di chat AI (lampirkan foto produk bila perlu), lalu salin jawabannya ke kotak ini.</p>
-<button id="cp">Salin prompt</button>
-<label for="paste">Jawaban dari AI</label><textarea id="paste" rows="5"></textarea>
-<button id="show">Tampilkan naskah</button></div>
-<div id="out" style="margin-top:14px"></div>
-</section>
-<section id="t2" class="card" hidden>
-<h2>Bank hook</h2>
-<p><small>Tekan “Simpan hook” pada naskah. Tersimpan hanya di browser ini.</small></p>
-<div id="bank"></div>
-</section>
-<section id="t3" class="card" hidden>
-<h2>Catatan hasil tes</h2>
-<label for="ln">Hook atau judul video</label><input id="ln">
-<div class="row"><div><label for="lv">Jumlah tayangan</label><input id="lv" type="number" min="0"></div><div><label for="lr">Bertahan di 3 detik (%)</label><input id="lr" type="number" min="0" max="100"></div><div><label for="lk">Klik keranjang</label><input id="lk" type="number" min="0"></div></div>
-<button id="ladd">Simpan hasil</button>
-<p><small>Tersimpan hanya di browser ini.</small></p>
-<div id="log"></div>
-</section>
-<p id="msg" role="status" title="Ketuk untuk menutup"></p>
-</main>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script>
-const $=id=>document.getElementById(id);
-let sample=null;
-function prompt_(){
-const d=+$('d').value;
-return `Kamu copywriter video affiliate Indonesia. Tulis 3 naskah voice over dengan sudut berbeda (masalah, penasaran, perbandingan).
-Produk: ${$('p').value.trim()}
-Fakta: ${$('f').value.trim()}
-Target: ${$('t').value.trim()||'umum'}
-Platform: ${$('pf').value}, sesuaikan bahasa ajakan dan caption (keranjang kuning hanya untuk TikTok).
-Gaya: ${$('s').value}. Durasi ${d} detik, sekitar ${Math.round(d*2.4)} kata.
-Struktur: hook 3 detik yang menghentikan scroll, masalah, solusi, bukti dari fakta. Bahasa lisan, kalimat pendek.
-Bagian tambahan: ${[...document.querySelectorAll('#opts input:checked')].map(c=>c.value).join('; ')||'tidak ada, jangan beri ajakan penutup'}.
-${$('own').value.trim()?'Masukkan kalimat dari penjual ini secara natural: '+$('own').value.trim():''}
-Hanya gunakan fakta di atas. Jangan mengarang testimoni, pengalaman pribadi, stok terbatas, diskon, atau klaim kesehatan.
-Balas HANYA JSON: {"variasi":[{"sudut":"","hook":"","naskah":"lanjutan setelah hook","storyboard":[{"detik":"0-3","shot":"apa yang direkam","teks":"teks di layar"}],"caption":"caption dengan hashtag, sebutkan bahwa ini link affiliate"}]}`;
-}
-async function copy(t,b){
-const old=b.textContent;
-try{await navigator.clipboard.writeText(t);b.textContent='Tersalin'}
-catch(e){const a=document.createElement('textarea');a.value=t;b.after(a);a.select();b.textContent='Salin manual dari kotak'}
-setTimeout(()=>b.textContent=old,1800);
-}
-function el(tag,text,parent){const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e}
-function btn(label,parent,fn){const b=el('button',label,parent);b.onclick=()=>fn(b);return b}
-function render(list){
-const o=$('out');o.textContent='';
-list.forEach(v=>{
-const s=el('div',null,o);s.className='v';
-el('h2',v.sudut,s);
-el('p',v.hook,s).className='hook';
-const a=el('textarea',v.hook+' '+v.naskah,s);a.rows=8;a.setAttribute('aria-label','Naskah '+v.sudut);
-const info=el('small','',s);
-const warn=el('p','',s);warn.style.color='var(--acc)';
-const count=()=>{const n=a.value.trim().split(/\s+/).length;info.textContent=n+' kata, kira-kira '+Math.round(n/2.4)+' detik';
-const bad=(a.value+' '+v.caption).match(RISK);warn.textContent=bad?'Periksa klaim ini: '+[...new Set(bad.map(x=>x.toLowerCase()))].join(', '):'Tidak ada kata berisiko dari daftar pengecek. Tetap cek faktanya.'};
-a.oninput=count;count();
-if(Array.isArray(v.storyboard)){el('strong','Storyboard',s);const u=el('ul',null,s);v.storyboard.forEach(x=>el('li','Detik '+x.detik+': '+x.shot+'. Teks layar: '+x.teks,u))}
-else if(v.adegan)el('p','Visual: '+v.adegan,s);
-btn('Simpan hook',s,b=>{if(!bank.includes(v.hook))bank.push(v.hook);saveBank();b.textContent='Hook tersimpan'});
-el('p',v.caption,s);
-btn('Dengarkan',s,()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(a.value);u.lang='id-ID';u.rate=+$('r').value;speechSynthesis.speak(u)}catch(e){$('msg').textContent='Perangkat ini tidak mendukung pratinjau suara.'}});
-btn('Berhenti',s,()=>{try{speechSynthesis.cancel()}catch(e){}});
-btn('Salin naskah',s,b=>copy(a.value,b));
-btn('Salin caption',s,b=>copy(v.caption,b));
-btn('Catat hasil tes',s,()=>{show('t3');$('ln').value=v.hook;$('lv').focus()});
-});
-}
-const RISK=/dijamin|pasti (?:laku|sembuh|berhasil|putih|kurus)|100\s?%|ampuh|menyembuhkan|mengobati|tanpa efek samping|permanen|instan|memutihkan|pelangsing|turun berat|nomor satu|no\.? ?1|terbaik|termurah|stok terbatas|hari ini saja/gi;
-let logs=[];
-try{const l=JSON.parse(localStorage.getItem('volog'));if(Array.isArray(l))logs=l}catch(e){}
-function drawLog(){
-const o=$('log');o.textContent='';
-const rate=x=>x.v?x.k/x.v*100:0;
-[...logs].sort((a,b)=>rate(b)-rate(a)).forEach((x,i)=>{
-const p=el('p',(i===0&&logs.length>1?'Klik tertinggi: ':'')+x.n+'. '+x.v+' tayangan, retensi '+x.r+'%, klik '+rate(x).toFixed(1)+'% ',o);
-btn('Hapus',p,()=>{logs.splice(logs.indexOf(x),1);saveLog()});
-});
-}
-function saveLog(){try{localStorage.setItem('volog',JSON.stringify(logs))}catch(e){}drawLog()}
-$('ladd').onclick=()=>{
-const n=$('ln').value.trim(),v=+$('lv').value;
-if(!n||!v){$('msg').textContent='Isi judul hook dan jumlah tayangan dulu.';$('msg').scrollIntoView({block:'center'});return}
-logs.push({n,v,r:+$('lr').value,k:+$('lk').value});saveLog();
-['ln','lv','lr','lk'].forEach(i=>$(i).value='');
-};
-drawLog();
-function show(t){
-['t1','t2','t3'].forEach(i=>$(i).hidden=i!==t);
-document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
-}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
-$('msg').onclick=()=>$('msg').textContent='';
-$('img').onchange=()=>{
-$('thumbs').textContent='';
-[...$('img').files].slice(0,3).forEach(x=>{const i=el('img',null,$('thumbs'));i.alt=x.name;const r=new FileReader();r.onload=()=>i.src=r.result;r.readAsDataURL(x)});
-if($('img').files.length&&!$('read').disabled)$('read').click();
-};
-let bank=[];
-try{const h=JSON.parse(localStorage.getItem('vobank'));if(Array.isArray(h))bank=h}catch(e){}
-function drawBank(){
-const o=$('bank');o.textContent='';
-if(!bank.length){el('p','Belum ada hook tersimpan.',o);return}
-bank.forEach(h=>{
-const p=el('p',h+' ',o);
-btn('Pakai',p,()=>{show('t1');$('own').value='Gunakan pola hook ini, sesuaikan dengan produk: '+h;$('own').scrollIntoView({block:'center'})});
-btn('Hapus',p,()=>{bank.splice(bank.indexOf(h),1);saveBank()});
-});
-}
-function saveBank(){try{localStorage.setItem('vobank',JSON.stringify(bank))}catch(e){}drawBank()}
-drawBank();
-function ready(){
-if($('p').value.trim()&&$('f').value.trim())return true;
-$('msg').textContent='Isi nama produk dan keunggulannya dulu.';return false;
-}
-$('show').onclick=()=>{
-try{const t=$('paste').value;const r=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
-if(!Array.isArray(r.variasi)||!r.variasi.length)throw 0;
-render(r.variasi);try{localStorage.setItem('vo',JSON.stringify(r.variasi))}catch(e){}
-$('out').scrollIntoView({behavior:'smooth'});$('msg').textContent='Naskah tampil. Cek klaimnya sebelum direkam.';
-}catch(e){$('msg').textContent='Jawaban belum terbaca. Salin seluruh jawaban AI, dari tanda { sampai }.'}
-};
-$('cp').onclick=()=>{if(ready())copy(prompt_(),$('cp'))};
-$('go').onclick=async()=>{
-if(!ready())return;
-if(!sample){$('msg').textContent='Pembuatan otomatis tidak tersedia di tampilan ini. Pakai “Salin prompt saja”, lalu tempel di chat AI.';return}
-$('go').disabled=true;$('msg').textContent='Sedang menulis naskah…';
-try{
-const r=await sample.json(prompt_(),{cache:false});
-render(r.variasi);try{localStorage.setItem('vo',JSON.stringify(r.variasi))}catch(e){}
-$('out').scrollIntoView({behavior:'smooth'});$('msg').textContent='Selesai. Cek lagi kebenaran klaimnya sebelum direkam.';
-}catch(e){$('msg').textContent='Naskah belum berhasil dibuat. Tunggu sebentar, lalu coba lagi.'}
-$('go').disabled=false;
-};
-$('read').onclick=async()=>{
-const files=[...$('img').files].slice(0,3);
-if(!files.length){$('msg').textContent='Pilih screenshotnya dulu.';return}
-if(!window.Tesseract){$('msg').textContent='Pembaca teks belum termuat. Cek internet, lalu muat ulang halaman.';return}
-$('read').disabled=true;let w;
-try{
-$('msg').textContent='Menyiapkan pembaca teks, pertama kali agak lama…';
-w=await Tesseract.createWorker(['ind','eng']);
-let text='';
-for(let i=0;i<files.length;i++){$('msg').textContent='Membaca gambar '+(i+1)+' dari '+files.length+'…';text+=(await w.recognize(files[i])).data.text+'\n'}
-text=text.trim();
-if(!text)throw 0;
-$('f').value=($('f').value.trim()?$('f').value.trim()+'\n':'')+text;
-$('msg').textContent='Teks masuk ke kolom keunggulan. Rapikan yang salah baca, lalu isi nama produk.';
-}catch(e){$('msg').textContent='Teks belum terbaca. Pakai screenshot yang lebih jelas, atau ketik manual.'}
-finally{if(w)await w.terminate();$('read').disabled=false}
-};
-try{const v=JSON.parse(localStorage.getItem('vo'));if(v)render(v)}catch(e){}
-(async()=>{try{sample=window.claude?await window.claude.use('sample'):null;if(sample&&(await sample.limits()).images)$('imgbox').hidden=false}catch(e){}})();
-</script>
+<body class="min-h-screen antialiased pb-20">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-medium shadow-2xl transition-all duration-200"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-[#0b1020]/90 border-b border-slate-800/80">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl accent-grad flex items-center justify-center shadow-lg shadow-orange-500/20 text-xl">
+          🎙️
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">
+            AffiliateVO <span class="text-orange-400">Pro</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 mt-1">Shopee Video • TikTok • IG Reels</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="btnOpenSelfModal" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+          + Isi Sendiri
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Form Input Card -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+      <!-- Upload 5 Foto Produk -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-slate-300">
+            Foto Produk (Maks. 5 Foto • Auto-OCR)
+          </label>
+          <span id="photoCount" class="text-[11px] text-slate-400">0/5 foto</span>
+        </div>
+        <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-orange-500/70 rounded-xl p-4 text-center cursor-pointer transition bg-slate-900/50">
+          <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
+          <p class="text-sm font-medium text-slate-200">Klik atau seret foto produk ke sini</p>
+          <p class="text-[11px] text-slate-400 mt-1">Begitu foto masuk, nama & deskripsi produk dibaca otomatis (maks. 5MB/foto)</p>
+        </div>
+        <div id="ocrStatus" class="hidden mt-2 text-xs font-medium px-3 py-2 rounded-lg"></div>
+        <div id="previewGrid" class="grid grid-cols-5 gap-2 mt-3 hidden"></div>
+      </div>
+
+      <!-- Nama Produk -->
+      <div>
+        <label for="productName" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Nama Produk</label>
+        <input id="productName" type="text" placeholder="Contoh: Vitamin D3 Drops 5ml" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 focus:border-orange-500 focus:outline-none text-sm text-white placeholder-slate-500" />
+      </div>
+
+      <!-- Deskripsi Produk -->
+      <div>
+        <label for="productDesc" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Deskripsi & Keunggulan Produk</label>
+        <textarea id="productDesc" rows="4" placeholder="Tempel detail produk, bahan, manfaat, ukuran, izin BPOM/halal, harga/promo..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 focus:border-orange-500 focus:outline-none text-sm text-white placeholder-slate-500 leading-relaxed"></textarea>
+      </div>
+
+      <!-- Catatan / Teks Tambahan -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="customVoNotes" class="text-xs font-bold uppercase tracking-wider text-slate-300">Catatan / Teks Tambahan untuk Naskah VO (Opsional)</label>
+          <button type="button" id="btnClearNotes" class="text-[11px] font-semibold text-orange-400 hover:text-orange-300">Bersihkan</button>
+        </div>
+        <textarea id="customVoNotes" rows="2" placeholder="Contoh: Tekankan aman untuk newborn, sebutkan lagi promo bulan ini, dll." class="w-full px-3.5 py-2 rounded-xl bg-slate-900/80 border border-slate-700 focus:border-orange-500 focus:outline-none text-sm text-white placeholder-slate-500"></textarea>
+      </div>
+
+      <!-- Platform, Durasi, Gaya -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label for="platformSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Platform</label>
+          <select id="platformSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 focus:border-orange-500 focus:outline-none text-sm text-white">
+            <option value="Shopee Video" selected>Shopee Video (Keranjang Oren)</option>
+            <option value="TikTok">TikTok (Keranjang Kuning)</option>
+            <option value="Instagram Reels">Instagram Reels</option>
+          </select>
+        </div>
+        <div>
+          <label for="durationSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Target Durasi</label>
+          <select id="durationSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 focus:border-orange-500 focus:outline-none text-sm text-white">
+            <option value="15">15 Detik</option>
+            <option value="30" selected>30 Detik</option>
+            <option value="45">45 Detik</option>
+            <option value="60">60 Detik</option>
+          </select>
+        </div>
+        <div>
+          <label for="styleSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Gaya Penyampaian</label>
+          <select id="styleSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 focus:border-orange-500 focus:outline-none text-sm text-white">
+            <option value="Santai / Curhat" selected>Santai / Curhat</option>
+            <option value="Review Jujur">Review Jujur</option>
+            <option value="To-the-point">To-the-point</option>
+            <option value="Obrolan Threads">Obrolan Threads</option>
+            <option value="Lucu Ceplas-Ceplos">Lucu Ceplas-Ceplos</option>
+            <option value="Elegan Tenang">Elegan Tenang</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Checklist Elemen Naskah (Kosong di awal) -->
+      <div>
+        <span class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Checklist Elemen Naskah (Opsional)</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="chkPricePromo" class="w-4 h-4 accent-orange-500 rounded" />
+            <span class="text-xs text-slate-200">Sebut harga atau promo</span>
+          </label>
+          <label class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="chkObjection" class="w-4 h-4 accent-orange-500 rounded" />
+            <span class="text-xs text-slate-200">Jawab keraguan pembeli</span>
+          </label>
+          <label class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="chkCtaCart" class="w-4 h-4 accent-orange-500 rounded" />
+            <span class="text-xs text-slate-200">Ajakan klik keranjang</span>
+          </label>
+          <label class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="chkCommentBait" class="w-4 h-4 accent-orange-500 rounded" />
+            <span class="text-xs text-slate-200">Pancingan komentar</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+        <button type="button" id="btnGenerateVO" class="flex-1 accent-grad hover:opacity-95 text-white font-bold text-sm py-3 px-4 rounded-xl shadow-lg shadow-orange-500/20 transition flex items-center justify-center gap-2">
+          <span>✨ Generate 3 VO Nendang Sekaligus</span>
+        </button>
+        <button type="button" id="btnResetForm" class="sm:w-auto px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-sm transition">
+          Reset Form
+        </button>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1">
+      <button type="button" data-tab="vo" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition accent-grad text-white shadow">3 Variasi VO Full</button>
+      <button type="button" data-tab="saved" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700">
+        VO Tersimpan <span id="savedBadge" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-900 text-[10px]">0</span>
+      </button>
+      <button type="button" data-tab="hooks" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700">10 Hook Kuat</button>
+      <button type="button" data-tab="bank" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700">Bank Hook</button>
+      <button type="button" data-tab="risk" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700">Cek Risiko & Fakta</button>
+      <button type="button" data-tab="history" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700">Riwayat</button>
+      <button type="button" data-tab="tests" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700">Hasil Tes</button>
+    </nav>
+
+    <!-- Tab Panels -->
+    <section id="panel-vo" class="tab-panel space-y-4">
+      <div id="voResults" class="space-y-4">
+        <div class="glass-card rounded-2xl p-6 text-center text-slate-400 text-sm">
+          Upload foto produk atau isi detail produk di atas, lalu tekan <strong class="text-orange-400">Generate 3 VO Nendang Sekaligus</strong>.
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-saved" class="tab-panel hidden space-y-4">
+      <div id="savedList" class="space-y-4"></div>
+    </section>
+
+    <section id="panel-hooks" class="tab-panel hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-white">10 Hook Kuat</h2>
+          <p class="text-xs text-slate-400">Buat 10 kalimat pembuka yang bikin penonton langsung nyimak.</p>
+        </div>
+        <button type="button" id="btnGenerateHooks" class="accent-grad text-white text-xs font-bold px-4 py-2.5 rounded-xl whitespace-nowrap">Buat 10 Hook</button>
+      </div>
+      <div id="hooksList" class="space-y-2.5"></div>
+    </section>
+
+    <section id="panel-bank" class="tab-panel hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-white">Bank Hook Tersimpan</h2>
+        <select id="bankFilter" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200">
+          <option value="all">Semua Kategori</option>
+          <option value="Masalah">Masalah</option>
+          <option value="Penasaran">Penasaran</option>
+          <option value="Bukti">Bukti</option>
+          <option value="Umum">Umum</option>
+        </select>
+      </div>
+      <div id="bankList" class="space-y-2.5"></div>
+    </section>
+
+    <section id="panel-risk" class="tab-panel hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-white">Cek Risiko & Fakta</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Periksa naskah terhadap aturan platform, klaim berlebihan, dan bahasa terlarang.</p>
+        </div>
+        <textarea id="riskInput" rows="4" placeholder="Tempel naskah VO yang ingin dicek di sini..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-orange-500 focus:outline-none"></textarea>
+        <button type="button" id="btnCheckRisk" class="accent-grad text-white text-xs font-bold px-4 py-2.5 rounded-xl">Periksa Naskah</button>
+      </div>
+      <div id="riskResult" class="hidden glass-card rounded-2xl p-4 text-sm space-y-2"></div>
+    </section>
+
+    <section id="panel-history" class="tab-panel hidden space-y-3">
+      <div id="historyList" class="space-y-3"></div>
+    </section>
+
+    <section id="panel-tests" class="tab-panel hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">Catat Hasil Tes Konten</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="testTitle" type="text" placeholder="Nama produk / Hook yang dites" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <input id="testMetric" type="text" placeholder="Hasil (mis. 12rb views, 45 klik keranjang oren)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+        </div>
+        <textarea id="testNote" rows="2" placeholder="Catatan evaluasi singkat..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"></textarea>
+        <button type="button" id="btnSaveTest" class="accent-grad text-white text-xs font-bold px-4 py-2 rounded-xl">Simpan Hasil Tes</button>
+      </div>
+      <div id="testList" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- Modal Isi Sendiri VO -->
+  <div id="selfModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-lg rounded-2xl p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Tambah Naskah VO Sendiri</h3>
+        <button type="button" id="btnCloseSelfModal" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <input id="selfProduct" type="text" placeholder="Nama produk" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+      <textarea id="selfScript" rows="5" placeholder="Tulis naskah VO lengkap..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white"></textarea>
+      <input id="selfTitle" type="text" placeholder="Judul video (opsional)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+      <input id="selfCaption" type="text" placeholder="Caption singkat (opsional)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" id="btnCancelSelfModal" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Batal</button>
+        <button type="button" id="btnSubmitSelfVO" class="px-4 py-2 rounded-xl accent-grad text-xs font-bold text-white">Simpan ke VO Tersimpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Teleprompter (Bersih tanpa mikrofon) -->
+  <div id="teleprompterModal" class="fixed inset-0 z-50 hidden bg-[#060913] flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950/90">
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-bold text-white">Teleprompter</span>
+        <span id="tpWordCount" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0 kata</span>
+      </div>
+      <button type="button" id="btnCloseTp" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">Tutup</button>
+    </div>
+
+    <div id="tpViewport" class="flex-1 overflow-y-auto px-6 py-12 text-center select-none">
+      <div id="tpText" class="max-w-2xl mx-auto text-white font-semibold leading-relaxed whitespace-pre-wrap" style="font-size: 32px;"></div>
+      <div class="h-[60vh]"></div>
+    </div>
+
+    <div class="border-t border-slate-800 bg-slate-950/95 px-4 py-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button type="button" id="btnTpToggle" class="accent-grad px-4 py-2 rounded-xl text-xs font-bold text-white">Mulai Scroll</button>
+        <button type="button" id="btnTpReset" class="bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200">Reset</button>
+        <button type="button" id="btnTpFontDown" class="bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl text-xs font-bold text-slate-200">A-</button>
+        <button type="button" id="btnTpFontUp" class="bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl text-xs font-bold text-slate-200">A+</button>
+        <button type="button" id="btnTpMirror" class="bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200">Mirror</button>
+        <label class="flex items-center gap-2 text-xs text-slate-300 ml-2">
+          Laju
+          <input id="tpSpeed" type="range" min="1" max="10" value="3" class="w-20 accent-orange-500" />
+        </label>
+      </div>
+      <p class="text-center text-[11px] text-slate-400">
+        Tips: Rekam suara langsung pakai aplikasi Perekam Suara bawaan HP sambil membaca teks ini, atau gunakan fitur <strong>Buat Suara AI (.mp3)</strong>.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI API KEY UNTUK HOSTING DI GITHUB PAGES
+    // =========================================================================
+    // Isi string di bawah dengan Gemini API Key Anda dari Google AI Studio
+    // (aistudio.google.com), ATAU buka link web dengan tambahan ?key=API_KEY_ANDA
+    const GEMINI_API_KEY = "";
+
+    function resolveApiKey() {
+      const urlKey = new URLSearchParams(window.location.search).get("key");
+      if (urlKey && urlKey.trim()) return urlKey.trim();
+      return (GEMINI_API_KEY || "").trim();
+    }
+
+    function getGeminiEndpoint(model = "gemini-2.5-flash") {
+      const key = resolveApiKey();
+      return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+    }
+
+    const STORAGE_KEYS = {
+      saved: "avo_saved_v2",
+      bank: "avo_bank_v2",
+      history: "avo_history_v2",
+      tests: "avo_tests_v2"
+    };
+
+    const VOICE_OPTIONS = {
+      wanita: [
+        { name: "Kore", label: "Kore (Lembut & Jelas)" },
+        { name: "Aoede", label: "Aoede (Hangat & Natural)" },
+        { name: "Leda", label: "Leda (Ceria & Muda)" },
+        { name: "Zephyr", label: "Zephyr (Tenang & Elegan)" },
+        { name: "Callirrhoe", label: "Callirrhoe (Ramah & Santai)" },
+        { name: "Autonoe", label: "Autonoe (Tegas & Meyakinkan)" }
+      ],
+      pria: [
+        { name: "Puck", label: "Puck (Energik & Akrab)" },
+        { name: "Charon", label: "Charon (Berat & Berwibawa)" },
+        { name: "Fenrir", label: "Fenrir (Mantap & Informatif)" },
+        { name: "Orus", label: "Orus (Santai & Kalem)" },
+        { name: "Enceladus", label: "Enceladus (Halus & Bersahabat)" },
+        { name: "Umbriel", label: "Umbriel (Dewasa & Meyakinkan)" }
+      ]
+    };
+
+    const STYLE_LIST = [
+      "Santai / Curhat",
+      "Review Jujur",
+      "To-the-point",
+      "Obrolan Threads",
+      "Lucu Ceplas-Ceplos",
+      "Elegan Tenang"
+    ];
+
+    let state = {
+      photos: [], // { dataUrl, mimeType, base64 }
+      currentVOs: [],
+      currentHooks: [],
+      savedVOs: loadJSON(STORAGE_KEYS.saved, []),
+      bankHooks: loadJSON(STORAGE_KEYS.bank, []),
+      history: loadJSON(STORAGE_KEYS.history, []),
+      tests: loadJSON(STORAGE_KEYS.tests, []),
+      audioBlobs: {}, // key -> Blob
+      editing: null, // { scope: 'current'|'saved', idx: number }
+      tpTimer: null,
+      tpFontSize: 32,
+      tpMirror: false
+    };
+
+    let ocrDebounceTimer = null;
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch {}
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-xl text-sm font-semibold shadow-2xl transition-all duration-200 border ${
+        isError ? "bg-red-950 border-red-700 text-red-200" : "bg-slate-800 border-slate-600 text-white"
+      }`;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function sanitizeContent(text, platform = "") {
+      if (!text) return "";
+      let s = String(text);
+      s = s.replace(/\*/g, "");
+      s = s.replace(/penyelamat\s+banget/gi, "beneran ngebantu banget");
+      s = s.replace(/penyelamat/gi, "solusi praktis");
+      s = s.replace(/anti[- ]skip/gi, "menarik");
+      s = s.replace(/wajib/gi, "cocok banget");
+      if ((platform || document.getElementById("platformSelect").value) === "Shopee Video") {
+        s = s.replace(/keranjang\s+kuning/gi, "keranjang oren");
+        s = s.replace(/keranjang\s+oranye/gi, "keranjang oren");
+      }
+      return s.trim();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function copyText(text, btnEl = null) {
+      const clean = String(text || "");
+      let ok = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(clean);
+          ok = true;
+        }
+      } catch {}
+      if (!ok) {
+        const ta = document.createElement("textarea");
+        ta.value = clean;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        ta.style.top = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, 999999);
+        try {
+          ok = document.execCommand("copy");
+        } catch {}
+        document.body.removeChild(ta);
+      }
+      if (ok) {
+        showToast("Berhasil disalin!");
+        if (btnEl) {
+          const old = btnEl.textContent;
+          btnEl.textContent = "Tersalin ✓";
+          setTimeout(() => { btnEl.textContent = old; }, 1500);
+        }
+      } else {
+        showToast("Gagal menyalin teks", true);
+      }
+    }
+
+    async function callGemini(payload, model = "gemini-2.5-flash") {
+      const key = resolveApiKey();
+      if (!key) {
+        throw new Error("API Key belum diisi. Isi konstanta GEMINI_API_KEY di dalam file index.html atau tambahkan ?key=API_KEY_ANDA pada URL GitHub Pages.");
+      }
+      const res = await fetch(getGeminiEndpoint(model), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("API Key tidak valid atau akses ditolak (401/403). Periksa kembali GEMINI_API_KEY Anda.");
+        }
+        const errText = await res.text().catch(() => "");
+        throw new Error(`Gagal menghubungi AI (${res.status}). ${errText.slice(0, 120)}`);
+      }
+      return res.json();
+    }
+
+    function extractJsonFromText(text) {
+      const cleaned = String(text || "").replace(/```json/gi, "").replace(/```/g, "").trim();
+      const firstBrace = cleaned.indexOf("{");
+      const firstBracket = cleaned.indexOf("[");
+      let start = -1;
+      if (firstBrace !== -1 && (firstBracket === -1 || firstBrace < firstBracket)) start = firstBrace;
+      else start = firstBracket;
+      if (start === -1) return JSON.parse(cleaned);
+      const end = start === firstBrace ? cleaned.lastIndexOf("}") : cleaned.lastIndexOf("]");
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+
+    function buildNaratorOptionsHtml() {
+      const w = VOICE_OPTIONS.wanita.map(v => `<option value="${v.name}">${v.label}</option>`).join("");
+      const p = VOICE_OPTIONS.pria.map(v => `<option value="${v.name}">${v.label}</option>`).join("");
+      return `<optgroup label="Suara Wanita">${w}</optgroup><optgroup label="Suara Pria">${p}</optgroup>`;
+    }
+
+    // ==================== TAB NAVIGATION ====================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          b.className = "tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700";
+        });
+        btn.className = "tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition accent-grad text-white shadow";
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+        document.getElementById(`panel-${target}`).classList.remove("hidden");
+        if (target === "saved") renderSavedVOs();
+        if (target === "bank") renderBankHooks();
+        if (target === "history") renderHistory();
+        if (target === "tests") renderTests();
+      });
+    });
+
+    // ==================== UPLOAD & AUTO-OCR ====================
+    const dropZone = document.getElementById("dropZone");
+    const photoInput = document.getElementById("photoInput");
+
+    dropZone.addEventListener("click", () => photoInput.click());
+    dropZone.addEventListener("dragover", e => {
+      e.preventDefault();
+      dropZone.classList.add("border-orange-500");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("border-orange-500"));
+    dropZone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropZone.classList.remove("border-orange-500");
+      handleFiles(e.dataTransfer.files);
+    });
+    photoInput.addEventListener("change", e => {
+      handleFiles(e.target.files);
+      photoInput.value = "";
+    });
+
+    function handleFiles(fileList) {
+      const files = Array.from(fileList || []);
+      let added = 0;
+      for (const file of files) {
+        if (state.photos.length >= 5) {
+          showToast("Maksimal 5 foto produk", true);
+          break;
+        }
+        if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+          showToast(`${file.name} bukan JPG/PNG/WEBP`, true);
+          continue;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          showToast(`${file.name} melebihi 5MB`, true);
+          continue;
+        }
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const dataUrl = ev.target.result;
+          const base64 = dataUrl.split(",")[1];
+          state.photos.push({ dataUrl, mimeType: file.type, base64 });
+          renderPhotoPreviews();
+          clearTimeout(ocrDebounceTimer);
+          ocrDebounceTimer = setTimeout(() => runAutoOCR(), 350);
+        };
+        reader.readAsDataURL(file);
+        added++;
+      }
+      if (added > 0) showToast(`${added} foto ditambahkan, membaca otomatis...`);
+    }
+
+    function renderPhotoPreviews() {
+      const grid = document.getElementById("previewGrid");
+      const count = document.getElementById("photoCount");
+      count.textContent = `${state.photos.length}/5 foto`;
+      if (!state.photos.length) {
+        grid.classList.add("hidden");
+        grid.innerHTML = "";
+        return;
+      }
+      grid.classList.remove("hidden");
+      grid.innerHTML = state.photos.map((p, i) => `
+        <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-700 bg-slate-900">
+          <img src="${p.dataUrl}" class="w-full h-full object-cover" alt="Foto ${i+1}" />
+          <button type="button" data-action="remove-photo" data-idx="${i}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 text-white text-xs flex items-center justify-center hover:bg-red-600">&times;</button>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("previewGrid").addEventListener("click", e => {
+      const btn = e.target.closest("[data-action='remove-photo']");
+      if (!btn) return;
+      e.stopPropagation();
+      state.photos.splice(Number(btn.dataset.idx), 1);
+      renderPhotoPreviews();
+    });
+
+    async function runAutoOCR() {
+      if (!state.photos.length) return;
+      const statusEl = document.getElementById("ocrStatus");
+      statusEl.className = "mt-2 text-xs font-medium px-3 py-2 rounded-lg bg-slate-800 text-orange-300 border border-orange-500/30";
+      statusEl.textContent = "Membaca foto produk otomatis...";
+      statusEl.classList.remove("hidden");
+
+      try {
+        const parts = [
+          {
+            text: "Baca seluruh teks dan detail produk pada foto-foto berikut. Kembalikan HANYA JSON valid dengan format: {"productName": "nama produk singkat", "description": "deskripsi lengkap tanpa tanda bintang *, berisi manfaat, kandungan/spesifikasi, ukuran, izin BPOM/halal, harga/promo jika terlihat"}. Jangan tambahkan teks lain di luar JSON."
+          },
+          ...state.photos.map(p => ({ inlineData: { mimeType: p.mimeType, data: p.base64 } }))
+        ];
+        const json = await callGemini({
+          contents: [{ role: "user", parts }],
+          generationConfig: { responseMimeType: "application/json" }
+        });
+        const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const parsed = extractJsonFromText(rawText);
+        const nameVal = sanitizeContent(parsed.productName || parsed.nama_produk || "");
+        const descVal = sanitizeContent(parsed.description || parsed.deskripsi || "");
+
+        const nameInput = document.getElementById("productName");
+        const descInput = document.getElementById("productDesc");
+        if (nameVal && !nameInput.value.trim()) nameInput.value = nameVal;
+        if (descVal) descInput.value = descVal;
+
+        statusEl.className = "mt-2 text-xs font-medium px-3 py-2 rounded-lg bg-emerald-950/70 text-emerald-300 border border-emerald-700/50";
+        statusEl.textContent = "Foto terbaca — nama & deskripsi produk terisi otomatis.";
+      } catch (err) {
+        statusEl.className = "mt-2 text-xs font-medium px-3 py-2 rounded-lg bg-red-950/70 text-red-200 border border-red-700/50";
+        statusEl.textContent = err.message || "Gagal membaca foto produk.";
+      }
+    }
+
+    // ==================== GENERATE 3 VO FULL ====================
+    document.getElementById("btnClearNotes").addEventListener("click", () => {
+      document.getElementById("customVoNotes").value = "";
+      showToast("Catatan tambahan dibersihkan");
+    });
+
+    document.getElementById("btnResetForm").addEventListener("click", () => {
+      state.photos = [];
+      renderPhotoPreviews();
+      document.getElementById("ocrStatus").classList.add("hidden");
+      document.getElementById("productName").value = "";
+      document.getElementById("productDesc").value = "";
+      document.getElementById("customVoNotes").value = "";
+      document.getElementById("chkPricePromo").checked = false;
+      document.getElementById("chkObjection").checked = false;
+      document.getElementById("chkCtaCart").checked = false;
+      document.getElementById("chkCommentBait").checked = false;
+      document.getElementById("platformSelect").value = "Shopee Video";
+      document.getElementById("durationSelect").value = "30";
+      document.getElementById("styleSelect").value = "Santai / Curhat";
+      showToast("Form direset");
+    });
+
+    function getChecklistInstructions() {
+      const items = [];
+      if (document.getElementById("chkPricePromo").checked) items.push("Sebutkan harga atau promo jika tersedia di deskripsi");
+      if (document.getElementById("chkObjection").checked) items.push("Jawab keraguan umum calon pembeli secara realistis");
+      if (document.getElementById("chkCtaCart").checked) items.push("Tambahkan ajakan klik keranjang sesuai platform");
+      if (document.getElementById("chkCommentBait").checked) items.push("Tambahkan pancingan komentar ringan di akhir");
+      return items.length ? items.join("; ") : "Ikuti alur natural yang persuasif tanpa memaksa";
+    }
+
+    document.getElementById("btnGenerateVO").addEventListener("click", async () => {
+      const name = document.getElementById("productName").value.trim();
+      const desc = document.getElementById("productDesc").value.trim();
+      const notes = document.getElementById("customVoNotes").value.trim();
+      const platform = document.getElementById("platformSelect").value;
+      const duration = document.getElementById("durationSelect").value;
+      const style = document.getElementById("styleSelect").value;
+      const checklistText = getChecklistInstructions();
+
+      if (!name && !desc) {
+        showToast("Isi nama atau deskripsi produk dulu ya", true);
+        return;
+      }
+
+      const btn = document.getElementById("btnGenerateVO");
+      const container = document.getElementById("voResults");
+      btn.disabled = true;
+      btn.innerHTML = "<span>⏳ Sedang meracik 3 VO nendang...</span>";
+      container.innerHTML = `<div class="glass-card rounded-2xl p-6 text-center text-orange-300 text-sm animate-pulse">Menulis 3 variasi naskah VO sesuai ${escapeHtml(platform)} (${duration} detik)...</div>`;
+
+      const cartRule = platform === "Shopee Video"
+        ? "Untuk Shopee Video WAJIB gunakan istilah 'keranjang oren' (bukan keranjang kuning, bukan keranjang oranye)."
+        : platform === "TikTok"
+        ? "Untuk TikTok gunakan istilah 'keranjang kuning'."
+        : "Untuk Instagram Reels arahkan ke link di bio atau DM.";
+
+      const sysPrompt = `Kamu adalah copywriter affiliate Indonesia profesional.
+ATURAN KETAT:
+1. DILARANG menggunakan kata: "penyelamat", "wajib", "sumpah", "demi Tuhan", "demi Allah", hoax, unsur syirik, atau tanda bintang (*).
+2. ${cartRule}
+3. Gaya bahasa: ${style}. Natural seperti ngobrol, realistis, nendang, nyambung dari awal sampai akhir, sebutkan keunggulan & manfaat utama produk.
+4. Elemen checklist yang diminta: ${checklistText}.
+5. Target durasi baca: sekitar ${duration} detik.
+Kembalikan HANYA JSON array berisi tepat 3 objek:
+[{"angle":"nama sudut pandang","script":"naskah VO lengkap siap baca","titles":["judul 1","judul 2","judul 3"],"caption":"caption singkat + 5 hashtag relevan"}]`;
+
+      try {
+        const userPrompt = `Produk: ${name}
+Deskripsi: ${desc}
+Catatan tambahan: ${notes || "-"}`;
+        const json = await callGemini({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          generationConfig: { responseMimeType: "application/json" }
+        });
+        const raw = json.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+        const arr = extractJsonFromText(raw);
+        if (!Array.isArray(arr) || !arr.length) throw new Error("Format respons AI tidak sesuai.");
+
+        state.currentVOs = arr.slice(0, 3).map(v => ({
+          id: "vo_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          product: name || "Produk",
+          platform,
+          duration,
+          style,
+          angle: sanitizeContent(v.angle || "Variasi VO", platform),
+          script: sanitizeContent(v.script || "", platform),
+          titles: (Array.isArray(v.titles) ? v.titles : []).map(t => sanitizeContent(t, platform)),
+          caption: sanitizeContent(v.caption || "", platform),
+          shotList: ""
+        }));
+
+        state.history.unshift({
+          ts: Date.now(),
+          product: name || "Produk",
+          desc,
+          notes,
+          platform,
+          duration,
+          style,
+          vos: state.currentVOs
+        });
+        state.history = state.history.slice(0, 20);
+        saveJSON(STORAGE_KEYS.history, state.history);
+
+        renderVOResults();
+        showToast("3 Variasi VO berhasil dibuat!");
+      } catch (err) {
+        container.innerHTML = `<div class="glass-card rounded-2xl p-5 text-red-300 text-sm border border-red-700/50">${escapeHtml(err.message)}</div>`;
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>✨ Generate 3 VO Nendang Sekaligus</span>";
+      }
+    });
+
+    function buildVOCardHtml(vo, idx, scope) {
+      const isEditing = state.editing && state.editing.scope === scope && state.editing.idx === idx;
+      const audioKey = `${scope}_${idx}`;
+      const hasAudio = !!state.audioBlobs[audioKey];
+      const wordCount = (vo.script || "").trim().split(/\s+/).filter(Boolean).length;
+
+      return `
+        <article class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg accent-grad text-white text-[11px] font-extrabold">${scope === "saved" ? "TERSIMPAN" : "VO #" + (idx + 1)}</span>
+              <h3 class="text-sm font-bold text-white">${escapeHtml(vo.angle || vo.product)}</h3>
+            </div>
+            <span class="text-[11px] text-slate-400">${escapeHtml(vo.platform)} • ${vo.duration} dtk • ${wordCount} kata</span>
+          </div>
+
+          ${isEditing ? `
+            <div class="space-y-2">
+              <textarea id="editArea_${scope}_${idx}" rows="6" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-orange-500 text-sm text-white leading-relaxed focus:outline-none">${escapeHtml(vo.script)}</textarea>
+              <div class="flex gap-2">
+                <button type="button" data-action="save-edit" data-scope="${scope}" data-idx="${idx}" class="px-3.5 py-1.5 rounded-lg accent-grad text-xs font-bold text-white">Simpan Perubahan</button>
+                <button type="button" data-action="cancel-edit" data-scope="${scope}" data-idx="${idx}" class="px-3.5 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300">Batal</button>
+              </div>
+            </div>
+          ` : `
+            <p class="text-[14px] text-slate-100 leading-relaxed whitespace-pre-wrap">${escapeHtml(vo.script)}</p>
+          `}
+
+          <!-- Quick Action Row -->
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-action="copy-vo" data-scope="${scope}" data-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Salin VO</button>
+            <button type="button" data-action="open-tp" data-scope="${scope}" data-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-orange-300">Teleprompter</button>
+            <button type="button" data-action="start-edit" data-scope="${scope}" data-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Edit Naskah</button>
+            <button type="button" data-action="gen-shotlist" data-scope="${scope}" data-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300">Ide Visual / Shot List</button>
+            ${scope === "current"
+              ? `<button type="button" data-action="save-vo" data-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-emerald-900/60 hover:bg-emerald-800/70 border border-emerald-700/50 text-xs font-semibold text-emerald-200">Simpan VO</button>`
+              : `<button type="button" data-action="delete-saved" data-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900/70 border border-red-800/50 text-xs font-semibold text-red-200">Hapus</button>`
+            }
+          </div>
+
+          <!-- Ubah Gaya Bahasa 1-Klik -->
+          <div class="pt-2 border-t border-slate-800/80 space-y-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ubah Gaya Bahasa (1-Klik)</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${STYLE_LIST.map(st => `
+                <button type="button" data-action="rewrite-style" data-scope="${scope}" data-idx="${idx}" data-style="${escapeHtml(st)}" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-orange-500/20 border border-slate-700 hover:border-orange-500/50 text-[11px] font-medium text-slate-200 transition">${escapeHtml(st)}</button>
+              `).join("")}
+            </div>
+          </div>
+
+          ${vo.shotList ? `
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-sky-300">Ide Visual / Shot List</span>
+                <button type="button" data-action="copy-shotlist" data-scope="${scope}" data-idx="${idx}" class="text-[11px] font-semibold text-slate-300 hover:text-white">Salin Shot List</button>
+              </div>
+              <p class="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(vo.shotList)}</p>
+            </div>
+          ` : ""}
+
+          <!-- 3 Pilihan Judul -->
+          ${vo.titles && vo.titles.length ? `
+            <div class="space-y-1.5 pt-2 border-t border-slate-800/80">
+              <span class="text-xs font-bold text-orange-300">📌 Pilihan Judul:</span>
+              ${vo.titles.map((t, ti) => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800">
+                  <span class="text-xs text-slate-200">${ti + 1}. ${escapeHtml(t)}</span>
+                  <button type="button" data-action="copy-title" data-scope="${scope}" data-idx="${idx}" data-tidx="${ti}" class="shrink-0 text-[11px] font-semibold text-orange-400 hover:text-orange-300">Salin</button>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+
+          <!-- Caption Singkat -->
+          ${vo.caption ? `
+            <div class="flex items-start justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
+              <div class="text-xs text-slate-200 leading-relaxed"><strong class="text-slate-400">Caption:</strong> ${escapeHtml(vo.caption)}</div>
+              <button type="button" data-action="copy-caption" data-scope="${scope}" data-idx="${idx}" class="shrink-0 text-[11px] font-semibold text-orange-400 hover:text-orange-300">Salin</button>
+            </div>
+          ` : ""}
+
+          <!-- Suara AI Narator (.mp3) -->
+          <div class="pt-2 border-t border-slate-800/80 space-y-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Suara AI Narator (.mp3)</span>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="voice_${scope}_${idx}" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+                ${buildNaratorOptionsHtml()}
+              </select>
+              <button type="button" data-action="gen-tts" data-scope="${scope}" data-idx="${idx}" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-xs font-bold text-white whitespace-nowrap">Buat Suara AI (.mp3)</button>
+            </div>
+            <div id="audioBox_${scope}_${idx}" class="${hasAudio ? "" : "hidden"} flex flex-col sm:flex-row items-center gap-2 pt-1">
+              <audio id="audioEl_${scope}_${idx}" controls class="w-full h-9"></audio>
+              <button type="button" data-action="download-audio" data-scope="${scope}" data-idx="${idx}" class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-bold text-white whitespace-nowrap">Unduh MP3</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderVOResults() {
+      const el = document.getElementById("voResults");
+      if (!state.currentVOs.length) {
+        el.innerHTML = `<div class="glass-card rounded-2xl p-6 text-center text-slate-400 text-sm">Belum ada hasil VO.</div>`;
+        return;
+      }
+      el.innerHTML = state.currentVOs.map((vo, i) => buildVOCardHtml(vo, i, "current")).join("");
+      attachExistingAudios("current", state.currentVOs.length);
+    }
+
+    function renderSavedVOs() {
+      document.getElementById("savedBadge").textContent = state.savedVOs.length;
+      const el = document.getElementById("savedList");
+      if (!state.savedVOs.length) {
+        el.innerHTML = `<div class="glass-card rounded-2xl p-6 text-center text-slate-400 text-sm">Belum ada VO tersimpan. Simpan dari hasil generator atau klik <strong>+ Isi Sendiri</strong>.</div>`;
+        return;
+      }
+      el.innerHTML = state.savedVOs.map((vo, i) => buildVOCardHtml(vo, i, "saved")).join("");
+      attachExistingAudios("saved", state.savedVOs.length);
+    }
+
+    function attachExistingAudios(scope, len) {
+      for (let i = 0; i < len; i++) {
+        const key = `${scope}_${i}`;
+        const blob = state.audioBlobs[key];
+        if (blob) {
+          const audioEl = document.getElementById(`audioEl_${scope}_${i}`);
+          if (audioEl) audioEl.src = URL.createObjectURL(blob);
+        }
+      }
+    }
+
+    // ==================== EVENT DELEGATION FOR VO CARDS ====================
+    function handleCardAction(e) {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const scope = btn.dataset.scope;
+      const idx = Number(btn.dataset.idx);
+      const list = scope === "saved" ? state.savedVOs : state.currentVOs;
+      const vo = list[idx];
+
+      if (action === "copy-vo" && vo) return copyText(vo.script, btn);
+      if (action === "copy-title" && vo) return copyText(vo.titles[Number(btn.dataset.tidx)] || "", btn);
+      if (action === "copy-caption" && vo) return copyText(vo.caption || "", btn);
+      if (action === "copy-shotlist" && vo) return copyText(vo.shotList || "", btn);
+
+      if (action === "open-tp" && vo) return openTeleprompter(vo.script);
+
+      if (action === "save-vo") {
+        const item = state.currentVOs[idx];
+        if (!item) return;
+        state.savedVOs.unshift(JSON.parse(JSON.stringify(item)));
+        saveJSON(STORAGE_KEYS.saved, state.savedVOs);
+        document.getElementById("savedBadge").textContent = state.savedVOs.length;
+        showToast("VO, judul & caption disimpan!");
+        return;
+      }
+
+      if (action === "delete-saved") {
+        state.savedVOs.splice(idx, 1);
+        saveJSON(STORAGE_KEYS.saved, state.savedVOs);
+        renderSavedVOs();
+        showToast("VO tersimpan dihapus");
+        return;
+      }
+
+      if (action === "start-edit") {
+        state.editing = { scope, idx };
+        scope === "saved" ? renderSavedVOs() : renderVOResults();
+        return;
+      }
+
+      if (action === "cancel-edit") {
+        state.editing = null;
+        scope === "saved" ? renderSavedVOs() : renderVOResults();
+        return;
+      }
+
+      if (action === "save-edit" && vo) {
+        const ta = document.getElementById(`editArea_${scope}_${idx}`);
+        if (ta) {
+          vo.script = sanitizeContent(ta.value, vo.platform);
+          if (scope === "saved") saveJSON(STORAGE_KEYS.saved, state.savedVOs);
+        }
+        state.editing = null;
+        scope === "saved" ? renderSavedVOs() : renderVOResults();
+        showToast("Perubahan naskah disimpan");
+        return;
+      }
+
+      if (action === "rewrite-style" && vo) return rewriteVOStyle(vo, btn.dataset.style, scope, btn);
+      if (action === "gen-shotlist" && vo) return generateShotList(vo, scope, btn);
+      if (action === "gen-tts" && vo) return generateTTS(vo, scope, idx, btn);
+      if (action === "download-audio") return downloadVOAudio(scope, idx);
+    }
+
+    document.getElementById("voResults").addEventListener("click", handleCardAction);
+    document.getElementById("savedList").addEventListener("click", handleCardAction);
+
+    async function rewriteVOStyle(vo, newStyle, scope, btn) {
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = "⏳...";
+      try {
+        const cartRule = vo.platform === "Shopee Video" ? "Gunakan 'keranjang oren' (bukan kuning/oranye)." : "";
+        const json = await callGemini({
+          contents: [{
+            role: "user",
+            parts: [{
+              text: `Tulis ulang naskah VO berikut dengan gaya bahasa "${newStyle}". Pertahankan seluruh fakta produk, tanpa kata "penyelamat", "wajib", sumpah, syirik, maupun tanda bintang (*). ${cartRule} Kembalikan HANYA naskah VO final.
+
+Naskah asal:
+${vo.script}`
+            }]
+          }]
+        });
+        const newText = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        if (!newText.trim()) throw new Error("Respons kosong dari AI");
+        vo.script = sanitizeContent(newText, vo.platform);
+        vo.style = newStyle;
+        if (scope === "saved") saveJSON(STORAGE_KEYS.saved, state.savedVOs);
+        scope === "saved" ? renderSavedVOs() : renderVOResults();
+        showToast(`Gaya diubah ke ${newStyle}`);
+      } catch (err) {
+        showToast(err.message, true);
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    }
+
+    async function generateShotList(vo, scope, btn) {
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = "⏳ Membuat...";
+      try {
+        const json = await callGemini({
+          contents: [{
+            role: "user",
+            parts: [{
+              text: `Buatkan 4-5 poin ide visual / shot list ber-timestamp (mis. 0-3 dtk, 4-10 dtk, dst.) yang nyambung dengan naskah VO berikut. Tanpa tanda bintang (*).
+
+Naskah:
+${vo.script}`
+            }]
+          }]
+        });
+        vo.shotList = sanitizeContent(json.candidates?.[0]?.content?.parts?.[0]?.text || "", vo.platform);
+        if (scope === "saved") saveJSON(STORAGE_KEYS.saved, state.savedVOs);
+        scope === "saved" ? renderSavedVOs() : renderVOResults();
+        showToast("Ide visual siap!");
+      } catch (err) {
+        showToast(err.message, true);
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    }
+
+    // ==================== GEMINI TTS -> MP3 ====================
+    function base64ToUint8(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function pcmToMp3Blob(pcmBytes, sampleRate = 24000) {
+      if (typeof lamejs === "undefined") throw new Error("Library MP3 belum termuat.");
+      const int16 = new Int16Array(pcmBytes.buffer, pcmBytes.byteOffset, pcmBytes.byteLength / 2);
+      const encoder = new lamejs.Mp3Encoder(1, sampleRate, 128);
+      const chunks = [];
+      const blockSize = 1152;
+      for (let i = 0; i < int16.length; i += blockSize) {
+        const sampleChunk = int16.subarray(i, i + blockSize);
+        const mp3buf = encoder.encodeBuffer(sampleChunk);
+        if (mp3buf.length > 0) chunks.push(mp3buf);
+      }
+      const end = encoder.flush();
+      if (end.length > 0) chunks.push(end);
+      return new Blob(chunks, { type: "audio/mpeg" });
+    }
+
+    async function generateTTS(vo, scope, idx, btn) {
+      const voiceName = document.getElementById(`voice_${scope}_${idx}`).value;
+      btn.disabled = true;
+      btn.textContent = "⏳ Merender MP3...";
+      try {
+        const json = await callGemini({
+          contents: [{ parts: [{ text: vo.script }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+            }
+          }
+        }, "gemini-2.5-flash-preview-tts");
+        const b64 = json.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+        if (!b64) throw new Error("Audio tidak diterima dari AI.");
+        const pcmBytes = base64ToUint8(b64);
+        const mp3Blob = pcmToMp3Blob(pcmBytes, 24000);
+        state.audioBlobs[`${scope}_${idx}`] = mp3Blob;
+
+        const audioBox = document.getElementById(`audioBox_${scope}_${idx}`);
+        const audioEl = document.getElementById(`audioEl_${scope}_${idx}`);
+        if (audioEl && audioBox) {
+          audioEl.src = URL.createObjectURL(mp3Blob);
+          audioBox.classList.remove("hidden");
+        }
+        showToast(`Suara ${voiceName} (.mp3) siap!`);
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Buat Suara AI (.mp3)";
+      }
+    }
+
+    async function downloadVOAudio(scope, idx) {
+      const blob = state.audioBlobs[`${scope}_${idx}`];
+      if (!blob) return showToast("Buat suara AI dulu ya", true);
+      const filename = `affiliatevo-${scope}-${idx + 1}.mp3`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast("Mengunduh file MP3...");
+    }
+
+    // ==================== 10 HOOK KUAT & BANK HOOK ====================
+    document.getElementById("btnGenerateHooks").addEventListener("click", async () => {
+      const name = document.getElementById("productName").value.trim();
+      const desc = document.getElementById("productDesc").value.trim();
+      if (!name && !desc) return showToast("Isi nama atau deskripsi produk dulu", true);
+
+      const listEl = document.getElementById("hooksList");
+      listEl.innerHTML = `<div class="glass-card rounded-2xl p-4 text-center text-orange-300 text-xs animate-pulse">Membuat 10 hook kuat...</div>`;
+      try {
+        const json = await callGemini({
+          contents: [{
+            role: "user",
+            parts: [{
+              text: `Buatkan 10 kalimat hook pembuka video pendek untuk produk berikut. Bebas kata "penyelamat", "wajib", sumpah, syirik, dan tanda bintang (*). Kembalikan HANYA JSON array: [{"category":"Masalah|Penasaran|Bukti|Umum","text":"kalimat hook"}].
+Produk: ${name}
+Deskripsi: ${desc}`
+            }]
+          }],
+          generationConfig: { responseMimeType: "application/json" }
+        });
+        const arr = extractJsonFromText(json.candidates?.[0]?.content?.parts?.[0]?.text || "[]");
+        state.currentHooks = arr.map(h => ({
+          category: h.category || "Umum",
+          text: sanitizeContent(h.text || "")
+        }));
+        renderHooksList();
+      } catch (err) {
+        listEl.innerHTML = `<div class="glass-card rounded-2xl p-4 text-red-300 text-xs">${escapeHtml(err.message)}</div>`;
+      }
+    });
+
+    function renderHooksList() {
+      const el = document.getElementById("hooksList");
+      if (!state.currentHooks.length) {
+        el.innerHTML = `<div class="glass-card rounded-2xl p-5 text-center text-slate-400 text-xs">Belum ada hook dibuat.</div>`;
+        return;
+      }
+      el.innerHTML = state.currentHooks.map((h, i) => `
+        <div class="glass-card rounded-xl p-3.5 flex items-center justify-between gap-3">
+          <div class="space-y-1">
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-orange-500/20 text-orange-300">${escapeHtml(h.category)}</span>
+            <p class="text-sm text-slate-100">${escapeHtml(h.text)}</p>
+          </div>
+          <div class="flex flex-col gap-1.5 shrink-0">
+            <button type="button" data-action="copy-hook" data-idx="${i}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold text-white">Salin</button>
+            <button type="button" data-action="save-hook" data-idx="${i}" class="px-2.5 py-1 rounded-lg bg-emerald-900/60 text-[11px] font-semibold text-emerald-200">Simpan</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("hooksList").addEventListener("click", e => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const h = state.currentHooks[Number(btn.dataset.idx)];
+      if (!h) return;
+      if (btn.dataset.action === "copy-hook") copyText(h.text, btn);
+      if (btn.dataset.action === "save-hook") {
+        state.bankHooks.unshift(h);
+        saveJSON(STORAGE_KEYS.bank, state.bankHooks);
+        showToast("Hook disimpan ke Bank Hook");
+      }
+    });
+
+    document.getElementById("bankFilter").addEventListener("change", renderBankHooks);
+    function renderBankHooks() {
+      const filter = document.getElementById("bankFilter").value;
+      const el = document.getElementById("bankList");
+      const filtered = state.bankHooks
+        .map((h, i) => ({ ...h, origIdx: i }))
+        .filter(h => filter === "all" || h.category === filter);
+      if (!filtered.length) {
+        el.innerHTML = `<div class="glass-card rounded-2xl p-5 text-center text-slate-400 text-xs">Bank Hook masih kosong.</div>`;
+        return;
+      }
+      el.innerHTML = filtered.map(h => `
+        <div class="glass-card rounded-xl p-3.5 flex items-center justify-between gap-3">
+          <div class="space-y-1">
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-800 text-orange-300">${escapeHtml(h.category)}</span>
+            <p class="text-sm text-slate-100">${escapeHtml(h.text)}</p>
+          </div>
+          <div class="flex gap-1.5 shrink-0">
+            <button type="button" data-action="copy-bank" data-idx="${h.origIdx}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold text-white">Salin</button>
+            <button type="button" data-action="del-bank" data-idx="${h.origIdx}" class="px-2.5 py-1 rounded-lg bg-red-950/70 text-[11px] font-semibold text-red-200">Hapus</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("bankList").addEventListener("click", e => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      if (btn.dataset.action === "copy-bank") copyText(state.bankHooks[idx]?.text || "", btn);
+      if (btn.dataset.action === "del-bank") {
+        state.bankHooks.splice(idx, 1);
+        saveJSON(STORAGE_KEYS.bank, state.bankHooks);
+        renderBankHooks();
+      }
+    });
+
+    // ==================== CEK RISIKO & FAKTA ====================
+    document.getElementById("btnCheckRisk").addEventListener("click", () => {
+      const text = document.getElementById("riskInput").value.trim();
+      if (!text) return showToast("Tempel naskah dulu", true);
+      const platform = document.getElementById("platformSelect").value;
+      const issues = [];
+      if (/penyelamat/i.test(text)) issues.push("Ditemukan kata 'penyelamat' — sebaiknya ganti dengan 'beneran ngebantu' atau 'solusi praktis'.");
+      if (/wajib/i.test(text)) issues.push("Ditemukan kata 'wajib' — gunakan bahasa ajakan yang lebih halus.");
+      if (/sumpah|demi allah|demi tuhan/i.test(text)) issues.push("Ditemukan kalimat sumpah — hindari agar lebih aman dan etis.");
+      if (/\*/.test(text)) issues.push("Ditemukan tanda bintang (*) — hapus agar tampilan bersih.");
+      if (platform === "Shopee Video" && /keranjang\s+(kuning|oranye)/i.test(text)) {
+        issues.push("Untuk Shopee Video, gunakan istilah 'keranjang oren'.");
+      }
+      const box = document.getElementById("riskResult");
+      box.classList.remove("hidden");
+      if (!issues.length) {
+        box.innerHTML = `<p class="text-emerald-300 font-semibold">✓ Naskah terlihat aman dan bersih untuk ${escapeHtml(platform)}.</p>`;
+      } else {
+        box.innerHTML = `<p class="text-amber-300 font-bold mb-1">Temuan yang perlu dirapikan:</p><ul class="list-disc pl-5 space-y-1 text-slate-200 text-xs">${issues.map(i => `<li>${escapeHtml(i)}</li>`).join("")}</ul>`;
+      }
+    });
+
+    // ==================== RIWAYAT ====================
+    function renderHistory() {
+      const el = document.getElementById("historyList");
+      if (!state.history.length) {
+        el.innerHTML = `<div class="glass-card rounded-2xl p-5 text-center text-slate-400 text-xs">Belum ada riwayat generate.</div>`;
+        return;
+      }
+      el.innerHTML = state.history.map((h, i) => `
+        <div class="glass-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-bold text-white">${escapeHtml(h.product)}</p>
+            <p class="text-[11px] text-slate-400">${escapeHtml(h.platform)} • ${h.duration} dtk • ${new Date(h.ts).toLocaleString("id-ID")}</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" data-action="restore-hist" data-idx="${i}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-orange-300">Pulihkan</button>
+            <button type="button" data-action="del-hist" data-idx="${i}" class="px-3 py-1.5 rounded-lg bg-red-950/70 text-xs font-semibold text-red-200">Hapus</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("historyList").addEventListener("click", e => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      const h = state.history[idx];
+      if (!h) return;
+      if (btn.dataset.action === "restore-hist") {
+        document.getElementById("productName").value = h.product || "";
+        document.getElementById("productDesc").value = h.desc || "";
+        document.getElementById("customVoNotes").value = h.notes || "";
+        document.getElementById("platformSelect").value = h.platform || "Shopee Video";
+        document.getElementById("durationSelect").value = h.duration || "30";
+        document.getElementById("styleSelect").value = h.style || "Santai / Curhat";
+        state.currentVOs = JSON.parse(JSON.stringify(h.vos || []));
+        renderVOResults();
+        document.querySelector('[data-tab="vo"]').click();
+        showToast("Riwayat dipulihkan!");
+      }
+      if (btn.dataset.action === "del-hist") {
+        state.history.splice(idx, 1);
+        saveJSON(STORAGE_KEYS.history, state.history);
+        renderHistory();
+      }
+    });
+
+    // ==================== HASIL TES ====================
+    document.getElementById("btnSaveTest").addEventListener("click", () => {
+      const title = document.getElementById("testTitle").value.trim();
+      const metric = document.getElementById("testMetric").value.trim();
+      const note = document.getElementById("testNote").value.trim();
+      if (!title) return showToast("Isi nama produk/hook dulu", true);
+      state.tests.unshift({ title, metric, note, ts: Date.now() });
+      saveJSON(STORAGE_KEYS.tests, state.tests);
+      document.getElementById("testTitle").value = "";
+      document.getElementById("testMetric").value = "";
+      document.getElementById("testNote").value = "";
+      renderTests();
+      showToast("Hasil tes disimpan");
+    });
+
+    function renderTests() {
+      const el = document.getElementById("testList");
+      if (!state.tests.length) {
+        el.innerHTML = `<div class="glass-card rounded-2xl p-5 text-center text-slate-400 text-xs">Belum ada catatan hasil tes.</div>`;
+        return;
+      }
+      el.innerHTML = state.tests.map((t, i) => `
+        <div class="glass-card rounded-xl p-4 flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <p class="text-sm font-bold text-white">${escapeHtml(t.title)}</p>
+            ${t.metric ? `<p class="text-xs font-semibold text-orange-300">${escapeHtml(t.metric)}</p>` : ""}
+            ${t.note ? `<p class="text-xs text-slate-300">${escapeHtml(t.note)}</p>` : ""}
+          </div>
+          <button type="button" data-action="del-test" data-idx="${i}" class="px-2.5 py-1 rounded-lg bg-red-950/70 text-[11px] font-semibold text-red-200">Hapus</button>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("testList").addEventListener("click", e => {
+      const btn = e.target.closest("[data-action='del-test']");
+      if (!btn) return;
+      state.tests.splice(Number(btn.dataset.idx), 1);
+      saveJSON(STORAGE_KEYS.tests, state.tests);
+      renderTests();
+    });
+
+    // ==================== MODAL ISI SENDIRI ====================
+    const selfModal = document.getElementById("selfModal");
+    document.getElementById("btnOpenSelfModal").addEventListener("click", () => selfModal.classList.remove("hidden"));
+    document.getElementById("btnCloseSelfModal").addEventListener("click", () => selfModal.classList.add("hidden"));
+    document.getElementById("btnCancelSelfModal").addEventListener("click", () => selfModal.classList.add("hidden"));
+    selfModal.addEventListener("click", e => { if (e.target === selfModal) selfModal.classList.add("hidden"); });
+
+    document.getElementById("btnSubmitSelfVO").addEventListener("click", () => {
+      const prod = document.getElementById("selfProduct").value.trim() || "Naskah Sendiri";
+      const script = document.getElementById("selfScript").value.trim();
+      if (!script) return showToast("Isi naskah VO dulu", true);
+      const title = document.getElementById("selfTitle").value.trim();
+      const caption = document.getElementById("selfCaption").value.trim();
+      const platform = document.getElementById("platformSelect").value;
+      state.savedVOs.unshift({
+        id: "self_" + Date.now(),
+        product: prod,
+        angle: prod,
+        platform,
+        duration: document.getElementById("durationSelect").value,
+        style: "Manual",
+        script: sanitizeContent(script, platform),
+        titles: title ? [sanitizeContent(title, platform)] : [],
+        caption: sanitizeContent(caption, platform),
+        shotList: ""
+      });
+      saveJSON(STORAGE_KEYS.saved, state.savedVOs);
+      selfModal.classList.add("hidden");
+      document.getElementById("selfProduct").value = "";
+      document.getElementById("selfScript").value = "";
+      document.getElementById("selfTitle").value = "";
+      document.getElementById("selfCaption").value = "";
+      renderSavedVOs();
+      document.querySelector('[data-tab="saved"]').click();
+      showToast("Naskah manual ditambahkan ke VO Tersimpan");
+    });
+
+    // ==================== TELEPROMPTER ====================
+    const tpModal = document.getElementById("teleprompterModal");
+    const tpViewport = document.getElementById("tpViewport");
+    const tpText = document.getElementById("tpText");
+
+    function openTeleprompter(text) {
+      tpText.textContent = text || "";
+      const words = (text || "").trim().split(/\s+/).filter(Boolean).length;
+      document.getElementById("tpWordCount").textContent = `${words} kata`;
+      tpViewport.scrollTop = 0;
+      stopTpScroll();
+      tpModal.classList.remove("hidden");
+    }
+
+    function stopTpScroll() {
+      if (state.tpTimer) {
+        clearInterval(state.tpTimer);
+        state.tpTimer = null;
+      }
+      document.getElementById("btnTpToggle").textContent = "Mulai Scroll";
+    }
+
+    document.getElementById("btnCloseTp").addEventListener("click", () => {
+      stopTpScroll();
+      tpModal.classList.add("hidden");
+    });
+
+    document.getElementById("btnTpToggle").addEventListener("click", () => {
+      if (state.tpTimer) return stopTpScroll();
+      const speed = Number(document.getElementById("tpSpeed").value) || 3;
+      document.getElementById("btnTpToggle").textContent = "Jeda Scroll";
+      state.tpTimer = setInterval(() => {
+        tpViewport.scrollTop += speed * 0.8;
+      }, 30);
+    });
+
+    document.getElementById("btnTpReset").addEventListener("click", () => {
+      stopTpScroll();
+      tpViewport.scrollTop = 0;
+    });
+
+    document.getElementById("btnTpFontDown").addEventListener("click", () => {
+      state.tpFontSize = Math.max(18, state.tpFontSize - 4);
+      tpText.style.fontSize = `${state.tpFontSize}px`;
+    });
+
+    document.getElementById("btnTpFontUp").addEventListener("click", () => {
+      state.tpFontSize = Math.min(72, state.tpFontSize + 4);
+      tpText.style.fontSize = `${state.tpFontSize}px`;
+    });
+
+    document.getElementById("btnTpMirror").addEventListener("click", () => {
+      state.tpMirror = !state.tpMirror;
+      tpText.classList.toggle("mirror-text", state.tpMirror);
+    });
+
+    // Init badges
+    document.getElementById("savedBadge").textContent = state.savedVOs.length;
+  </script>
 </body>
 </html>
