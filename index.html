@@ -105,10 +105,10 @@
                 </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-300 text-[11px] font-semibold">
-                    <span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>
-                    Siap Pakai
-                </span>
+                <button type="button" id="btnOpenApiModal" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-semibold transition active:scale-95">
+                    <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="apiKeyStatusText">API Key</span>
+                </button>
             </div>
         </div>
     </header>
@@ -541,12 +541,35 @@
             <div id="teleContent" class="max-w-3xl mx-auto text-slate-100 font-semibold leading-relaxed whitespace-pre-wrap text-center pb-48" style="font-size: 28px;"></div>
         </div>
 
-        <!-- Kontrol Teleprompter -->
+        <!-- Kontrol Teleprompter & Perekam Suara MP3 -->
         <div class="border-t border-slate-800 bg-slate-900/95 px-4 py-3 space-y-2.5">
-            <p class="text-[11px] text-center text-slate-400">
-                <i class="fa-solid fa-circle-info text-orange-400 mr-1"></i>
-                Tip: Rekam suara pakai aplikasi Perekam Suara bawaan HP sambil membaca, atau gunakan fitur Buat Suara AI (.mp3).
-            </p>
+            <!-- Panel Rekam Suara (MP3) -->
+            <div class="max-w-3xl mx-auto bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 space-y-2">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" id="btnTeleRecord" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-microphone"></i>
+                        <span>Rekam Suara</span>
+                    </button>
+                    <button type="button" id="btnTeleStopRecord" class="hidden px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-stop"></i>
+                        <span>Stop &amp; Buat MP3</span>
+                    </button>
+                    <span id="teleRecTimer" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-mono font-bold">
+                        ● 00:00
+                    </span>
+                    <span id="teleRecStatus" class="text-[11px] text-slate-400 text-center">
+                        Rekam langsung pakai mikrofon browser, hasil otomatis berformat .mp3
+                    </span>
+                </div>
+                <div id="teleAudioResult" class="hidden pt-2 border-t border-slate-800 flex flex-col sm:flex-row items-center gap-2">
+                    <audio id="teleAudioPlayer" controls class="w-full h-9"></audio>
+                    <button type="button" id="btnTeleDownloadMp3" class="w-full sm:w-auto shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-download"></i>
+                        Unduh MP3
+                    </button>
+                </div>
+            </div>
+
             <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-center gap-2 sm:gap-3">
                 <button type="button" id="btnTeleToggle" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-bold flex items-center gap-1.5 active:scale-95">
                     <i class="fa-solid fa-play"></i>
@@ -573,6 +596,42 @@
         </div>
     </div>
 
+    <!-- ===== MODAL API KEY GEMINI (OPSIONAL, TERSIMPAN LOKAL DI BROWSER) ===== -->
+    <div id="apiKeyModal" class="fixed inset-0 z-[110] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-key text-orange-400"></i>
+                    Pengaturan API Key Gemini
+                </h3>
+                <button type="button" id="btnCloseApiModal" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+                Key ini <strong class="text-slate-200">hanya disimpan di browser perangkat Anda</strong> (<code>localStorage</code>) untuk mengaktifkan fitur AI (Generate 3 VO Full, 10 Hook Kuat, Ubah Gaya, Ide Visual, dan Suara AI MP3). Fitur baca foto (OCR) tetap jalan 100% tanpa API Key.
+            </p>
+            <div class="space-y-1.5">
+                <label for="apiKeyInput" class="block text-xs font-semibold text-slate-300">Masukkan Gemini API Key</label>
+                <div class="flex gap-2">
+                    <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-orange-500 text-xs text-white placeholder-slate-500 outline-none" />
+                    <button type="button" id="btnToggleApiVis" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="Tampilkan/Sembunyikan">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button type="button" id="btnClearApiKey" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs font-semibold transition">
+                    Hapus Key
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" id="btnCancelApiModal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Tutup</button>
+                    <button type="button" id="btnSaveApiKey" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-bold">Simpan Key</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== TOAST NOTIFICATION ===== -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] hidden px-4 py-2.5 rounded-xl bg-slate-900 border border-orange-500/50 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 max-w-[90vw]">
         <i class="fa-solid fa-circle-check text-orange-400"></i>
@@ -585,18 +644,50 @@
             "use strict";
 
             // ===== Konstanta API & Penyimpanan Lokal =====
-            const apiKey = (() => {
+            const API_KEY_STORAGE = "affiliatevo_gemini_key";
+            let apiKey = (() => {
                 try {
                     const q = new URLSearchParams(window.location.search).get("key");
                     if (q) {
-                        localStorage.setItem("affiliatevo_gemini_key", q.trim());
+                        localStorage.setItem(API_KEY_STORAGE, q.trim());
                         return q.trim();
                     }
-                    return localStorage.getItem("affiliatevo_gemini_key") || "";
+                    return localStorage.getItem(API_KEY_STORAGE) || "";
                 } catch {
                     return "";
                 }
             })();
+
+            function getActiveApiKey() {
+                try {
+                    return (apiKey || localStorage.getItem(API_KEY_STORAGE) || "").trim();
+                } catch {
+                    return (apiKey || "").trim();
+                }
+            }
+
+            function updateApiKeyBadge() {
+                const active = Boolean(getActiveApiKey());
+                const dot = document.getElementById("apiKeyDot");
+                const txt = document.getElementById("apiKeyStatusText");
+                if (dot) {
+                    dot.className = `w-2 h-2 rounded-full ${active ? "bg-emerald-400" : "bg-amber-400"}`;
+                }
+                if (txt) {
+                    txt.textContent = active ? "API Aktif" : "Set API Key";
+                }
+            }
+
+            function openApiKeyModal() {
+                const modal = document.getElementById("apiKeyModal");
+                const input = document.getElementById("apiKeyInput");
+                if (input) input.value = getActiveApiKey();
+                modal?.classList.remove("hidden");
+            }
+
+            function closeApiKeyModal() {
+                document.getElementById("apiKeyModal")?.classList.add("hidden");
+            }
             const TEXT_MODEL = "gemini-2.5-flash";
             const TTS_MODEL = "gemini-2.5-flash-preview-tts";
 
@@ -631,6 +722,19 @@
             let teleFontSize = 28;
             let teleMirrored = false;
             let teleScrollFloat = 0;
+
+            // State Perekam Suara Teleprompter (MP3 via Web Audio + lamejs)
+            let teleIsRecording = false;
+            let teleMicStream = null;
+            let teleAudioCtx = null;
+            let teleSourceNode = null;
+            let teleProcessorNode = null;
+            let telePcmChunks = [];
+            let teleSampleRate = 44100;
+            let teleRecTimerId = null;
+            let teleRecSeconds = 0;
+            let teleMp3Blob = null;
+            let teleMp3Url = null;
 
             // ===== Utilitas Dasar =====
             function loadJSON(key, fallback) {
@@ -756,7 +860,11 @@
 
             // ===== Panggilan Gemini API dengan Exponential Backoff =====
             async function callGemini(model, payload, retries = 2) {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+                const key = getActiveApiKey();
+                if (!key) {
+                    throw new Error("API_KEY_MISSING");
+                }
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
                 let delay = 1000;
                 for (let attempt = 0; attempt <= retries; attempt++) {
                     const res = await fetch(url, {
@@ -1162,11 +1270,20 @@ Buat tepat 3 variasi naskah VO full dengan sudut pandang (angle) berbeda, masing
                     showToast("3 variasi VO full berhasil dibuat!");
                 } catch (err) {
                     console.error("Generate VO error:", err);
+                    const isMissing = err?.message === "API_KEY_MISSING";
+                    const detail = isMissing
+                        ? "API Key Gemini belum diisi. Klik tombol di bawah untuk mengisinya."
+                        : `Error: ${escapeHTML(err?.message || "UNKNOWN")}. Pastikan API Key valid dan koneksi aktif.`;
                     container.innerHTML = `
-                        <div class="bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center space-y-2">
+                        <div class="bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center space-y-3">
                             <i class="fa-solid fa-triangle-exclamation text-rose-400 text-xl"></i>
-                            <p class="text-sm font-bold text-rose-300">Gagal membuat naskah VO</p>
-                            <p class="text-xs text-slate-400">Pastikan API Key Gemini sudah terisi dan koneksi aktif.</p>
+                            <div class="space-y-1">
+                                <p class="text-sm font-bold text-rose-300">Gagal membuat naskah VO</p>
+                                <p class="text-xs text-slate-400">${detail}</p>
+                            </div>
+                            <button type="button" data-action="open-api-modal" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-bold transition active:scale-95">
+                                <i class="fa-solid fa-key mr-1.5"></i>Isi API Key Gemini
+                            </button>
                         </div>
                     `;
                 } finally {
@@ -1753,7 +1870,18 @@ ATURAN KETAT:
                     showToast("10 hook kuat berhasil dibuat!");
                 } catch (err) {
                     console.error("Generate hooks error:", err);
-                    list.innerHTML = `<div class="bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center text-xs text-rose-300">Gagal membuat 10 hook. Pastikan API Key Gemini aktif.</div>`;
+                    const isMissing = err?.message === "API_KEY_MISSING";
+                    const msg = isMissing
+                        ? "API Key Gemini belum diisi."
+                        : `Gagal membuat 10 hook (${escapeHTML(err?.message || "ERROR")}).`;
+                    list.innerHTML = `
+                        <div class="bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center space-y-2.5">
+                            <p class="text-xs text-rose-300 font-semibold">${msg}</p>
+                            <button type="button" data-action="open-api-modal" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-bold transition">
+                                <i class="fa-solid fa-key mr-1.5"></i>Isi API Key Gemini
+                            </button>
+                        </div>
+                    `;
                 }
             }
 
@@ -1906,7 +2034,188 @@ ATURAN KETAT:
 
             function closeTeleprompter() {
                 stopTeleScroll();
+                if (teleIsRecording) {
+                    stopTeleRecording(false);
+                }
                 document.getElementById("teleModal")?.classList.add("hidden");
+            }
+
+            function formatRecTime(sec) {
+                const m = String(Math.floor(sec / 60)).padStart(2, "0");
+                const s = String(sec % 60).padStart(2, "0");
+                return `${m}:${s}`;
+            }
+
+            function setTeleRecStatus(msg, tone = "neutral") {
+                const el = document.getElementById("teleRecStatus");
+                if (!el) return;
+                const styles = {
+                    neutral: "text-slate-400",
+                    recording: "text-rose-300 font-semibold",
+                    processing: "text-orange-300 font-semibold",
+                    success: "text-emerald-300 font-semibold",
+                    error: "text-rose-400 font-semibold"
+                };
+                el.className = `text-[11px] text-center ${styles[tone] || styles.neutral}`;
+                el.textContent = msg;
+            }
+
+            function floatTo16BitPCM(float32Array) {
+                const out = new Int16Array(float32Array.length);
+                for (let i = 0; i < float32Array.length; i++) {
+                    const s = Math.max(-1, Math.min(1, float32Array[i]));
+                    out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                }
+                return out;
+            }
+
+            function mergeFloat32Chunks(chunks) {
+                let totalLen = 0;
+                for (const c of chunks) totalLen += c.length;
+                const result = new Float32Array(totalLen);
+                let offset = 0;
+                for (const c of chunks) {
+                    result.set(c, offset);
+                    offset += c.length;
+                }
+                return result;
+            }
+
+            function cleanupTeleAudioResources() {
+                clearInterval(teleRecTimerId);
+                teleRecTimerId = null;
+                try { teleProcessorNode?.disconnect(); } catch {}
+                try { teleSourceNode?.disconnect(); } catch {}
+                teleProcessorNode = null;
+                teleSourceNode = null;
+                if (teleMicStream) {
+                    teleMicStream.getTracks().forEach(t => t.stop());
+                    teleMicStream = null;
+                }
+                if (teleAudioCtx) {
+                    try { teleAudioCtx.close(); } catch {}
+                    teleAudioCtx = null;
+                }
+            }
+
+            async function startTeleRecording() {
+                if (teleIsRecording) return;
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    setTeleRecStatus("Browser ini tidak mendukung akses mikrofon. Buka di Chrome/Safari.", "error");
+                    showToast("Browser tidak mendukung rekam suara.");
+                    return;
+                }
+
+                try {
+                    setTeleRecStatus("Meminta izin mikrofon...", "processing");
+                    teleMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    teleAudioCtx = new AudioCtx();
+                    if (teleAudioCtx.state === "suspended") {
+                        await teleAudioCtx.resume();
+                    }
+                    teleSampleRate = teleAudioCtx.sampleRate || 44100;
+                    telePcmChunks = [];
+
+                    teleSourceNode = teleAudioCtx.createMediaStreamSource(teleMicStream);
+                    teleProcessorNode = teleAudioCtx.createScriptProcessor(4096, 1, 1);
+                    teleProcessorNode.onaudioprocess = (e) => {
+                        if (!teleIsRecording) return;
+                        const input = e.inputBuffer.getChannelData(0);
+                        telePcmChunks.push(new Float32Array(input));
+                    };
+
+                    teleSourceNode.connect(teleProcessorNode);
+                    teleProcessorNode.connect(teleAudioCtx.destination);
+
+                    teleIsRecording = true;
+                    teleRecSeconds = 0;
+
+                    document.getElementById("btnTeleRecord")?.classList.add("hidden");
+                    document.getElementById("btnTeleStopRecord")?.classList.remove("hidden");
+                    document.getElementById("teleAudioResult")?.classList.add("hidden");
+
+                    const timerEl = document.getElementById("teleRecTimer");
+                    if (timerEl) {
+                        timerEl.classList.remove("hidden");
+                        timerEl.textContent = "● 00:00";
+                    }
+                    setTeleRecStatus("Sedang merekam... baca naskah Anda sekarang.", "recording");
+
+                    teleRecTimerId = setInterval(() => {
+                        teleRecSeconds++;
+                        if (timerEl) timerEl.textContent = `● ${formatRecTime(teleRecSeconds)}`;
+                    }, 1000);
+                } catch (err) {
+                    console.error("Mic error:", err);
+                    cleanupTeleAudioResources();
+                    teleIsRecording = false;
+                    setTeleRecStatus("Izin mikrofon ditolak atau diblokir. Pastikan akses mic diizinkan.", "error");
+                    showToast("Gagal mengakses mikrofon.");
+                }
+            }
+
+            function stopTeleRecording(encodeMp3 = true) {
+                if (!teleIsRecording) return;
+                teleIsRecording = false;
+
+                document.getElementById("btnTeleStopRecord")?.classList.add("hidden");
+                document.getElementById("btnTeleRecord")?.classList.remove("hidden");
+                document.getElementById("teleRecTimer")?.classList.add("hidden");
+
+                const chunksCopy = telePcmChunks.slice();
+                const sr = teleSampleRate;
+                telePcmChunks = [];
+                cleanupTeleAudioResources();
+
+                if (!encodeMp3 || !chunksCopy.length) {
+                    setTeleRecStatus("Rekaman dibatalkan.", "neutral");
+                    return;
+                }
+
+                if (typeof lamejs === "undefined" || !lamejs.Mp3Encoder) {
+                    setTeleRecStatus("Library MP3 (lamejs) gagal dimuat. Cek koneksi internet.", "error");
+                    showToast("Gagal membuat file MP3.");
+                    return;
+                }
+
+                try {
+                    setTeleRecStatus("Mengonversi rekaman ke format MP3...", "processing");
+                    const mergedFloat = mergeFloat32Chunks(chunksCopy);
+                    const pcm16 = floatTo16BitPCM(mergedFloat);
+                    const mp3Blob = pcmToMp3Blob(pcm16, sr);
+
+                    if (teleMp3Url) URL.revokeObjectURL(teleMp3Url);
+                    teleMp3Blob = mp3Blob;
+                    teleMp3Url = URL.createObjectURL(mp3Blob);
+
+                    const player = document.getElementById("teleAudioPlayer");
+                    if (player) player.src = teleMp3Url;
+
+                    document.getElementById("teleAudioResult")?.classList.remove("hidden");
+                    setTeleRecStatus(`Selesai (${formatRecTime(teleRecSeconds)}) — siap diputar & diunduh (.mp3)!`, "success");
+                    showToast("Rekaman suara MP3 siap diunduh!");
+                } catch (err) {
+                    console.error("MP3 encode error:", err);
+                    setTeleRecStatus("Gagal mengonversi ke MP3. Coba rekam ulang.", "error");
+                    showToast("Gagal membuat MP3.");
+                }
+            }
+
+            function downloadTeleMp3() {
+                if (!teleMp3Blob || !teleMp3Url) {
+                    showToast("Belum ada rekaman MP3 untuk diunduh.");
+                    return;
+                }
+                const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+                const a = document.createElement("a");
+                a.href = teleMp3Url;
+                a.download = `affiliatevo-rekaman-${ts}.mp3`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast("Mengunduh rekaman MP3...");
             }
 
             function stepTeleScroll() {
@@ -2072,6 +2381,9 @@ ATURAN KETAT:
 
                 // Teleprompter controls
                 document.getElementById("btnCloseTele")?.addEventListener("click", closeTeleprompter);
+                document.getElementById("btnTeleRecord")?.addEventListener("click", startTeleRecording);
+                document.getElementById("btnTeleStopRecord")?.addEventListener("click", () => stopTeleRecording(true));
+                document.getElementById("btnTeleDownloadMp3")?.addEventListener("click", downloadTeleMp3);
                 document.getElementById("btnTeleToggle")?.addEventListener("click", () => {
                     if (teleScrolling) stopTeleScroll();
                     else startTeleScroll();
@@ -2098,6 +2410,36 @@ ATURAN KETAT:
                     document.getElementById("teleContent")?.classList.toggle("mirror-x", teleMirrored);
                 });
 
+                // Modal API Key Gemini
+                document.getElementById("btnOpenApiModal")?.addEventListener("click", openApiKeyModal);
+                document.getElementById("btnCloseApiModal")?.addEventListener("click", closeApiKeyModal);
+                document.getElementById("btnCancelApiModal")?.addEventListener("click", closeApiKeyModal);
+                document.getElementById("btnToggleApiVis")?.addEventListener("click", () => {
+                    const input = document.getElementById("apiKeyInput");
+                    if (!input) return;
+                    input.type = input.type === "password" ? "text" : "password";
+                });
+                document.getElementById("btnSaveApiKey")?.addEventListener("click", () => {
+                    const val = (document.getElementById("apiKeyInput")?.value || "").trim();
+                    if (!val) {
+                        showToast("Masukkan API Key dulu.");
+                        return;
+                    }
+                    apiKey = val;
+                    try { localStorage.setItem(API_KEY_STORAGE, val); } catch {}
+                    updateApiKeyBadge();
+                    closeApiKeyModal();
+                    showToast("API Key Gemini disimpan di browser!");
+                });
+                document.getElementById("btnClearApiKey")?.addEventListener("click", () => {
+                    apiKey = "";
+                    try { localStorage.removeItem(API_KEY_STORAGE); } catch {}
+                    const input = document.getElementById("apiKeyInput");
+                    if (input) input.value = "";
+                    updateApiKeyBadge();
+                    showToast("API Key dihapus dari browser.");
+                });
+
                 // Event Delegation Global untuk tombol dinamis
                 document.addEventListener("click", (e) => {
                     const btn = e.target.closest("[data-action]");
@@ -2106,6 +2448,10 @@ ATURAN KETAT:
                     const idx = parseInt(btn.dataset.idx, 10);
                     const tidx = parseInt(btn.dataset.tidx, 10);
 
+                    if (action === "open-api-modal") {
+                        openApiKeyModal();
+                        return;
+                    }
                     if (action === "remove-img") {
                         uploadedImages.splice(idx, 1);
                         renderImagePreviews();
@@ -2245,6 +2591,7 @@ ATURAN KETAT:
 
             // ===== Inisialisasi Awal =====
             bindEvents();
+            updateApiKeyBadge();
             renderSavedVOs();
             renderBankHooks();
             renderHistory();
