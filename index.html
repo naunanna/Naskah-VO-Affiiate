@@ -592,7 +592,7 @@
       try {
         const parts = [
           {
-            text: "Baca seluruh teks dan detail produk pada foto-foto berikut. Kembalikan HANYA JSON valid dengan format: {"productName": "nama produk singkat", "description": "deskripsi lengkap tanpa tanda bintang *, berisi manfaat, kandungan/spesifikasi, ukuran, izin BPOM/halal, harga/promo jika terlihat"}. Jangan tambahkan teks lain di luar JSON."
+            text: 'Baca seluruh teks dan detail produk pada foto-foto berikut. Kembalikan HANYA JSON valid dengan format: {"productName": "nama produk singkat", "description": "deskripsi lengkap tanpa tanda bintang *, berisi manfaat, kandungan/spesifikasi, ukuran, izin BPOM/halal, harga/promo jika terlihat"}. Jangan tambahkan teks lain di luar JSON.'
           },
           ...state.photos.map(p => ({ inlineData: { mimeType: p.mimeType, data: p.base64 } }))
         ];
