@@ -858,30 +858,101 @@
                 return copied;
             }
 
-            // ===== Panggilan Gemini API dengan Exponential Backoff =====
-            async function callGemini(model, payload, retries = 2) {
-                const key = getActiveApiKey();
+            function extractGeminiText(json) {
+                const parts = json?.candidates?.[0]?.content?.parts || [];
+                const textParts = parts
+                    .filter(p => !p.thought && typeof p.text === "string")
+                    .map(p => p.text);
+                if (textParts.length) return textParts.join("\n").trim();
+                const anyText = parts.map(p => p.text).filter(Boolean).join("\n").trim();
+                return anyText;
+            }
+
+            function parseJsonLoose(rawText) {
+                let cleaned = String(rawText || "").trim();
+                cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+                try {
+                    return JSON.parse(cleaned);
+                } catch {
+                    const startArr = cleaned.indexOf("[");
+                    const endArr = cleaned.lastIndexOf("]");
+                    if (startArr !== -1 && endArr > startArr) {
+                        return JSON.parse(cleaned.slice(startArr, endArr + 1));
+                    }
+                    const startObj = cleaned.indexOf("{");
+                    const endObj = cleaned.lastIndexOf("}");
+                    if (startObj !== -1 && endObj > startObj) {
+                        return JSON.parse(cleaned.slice(startObj, endObj + 1));
+                    }
+                    throw new Error("INVALID_JSON_RESPONSE");
+                }
+            }
+
+            // ===== Panggilan Gemini API dengan Fallback Model & Pesan Error Jelas =====
+            async function callGemini(model, payload, retries = 1) {
+                const key = getActiveApiKey().replace(/^["']|["']$/g, "").trim();
                 if (!key) {
                     throw new Error("API_KEY_MISSING");
                 }
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
-                let delay = 1000;
-                for (let attempt = 0; attempt <= retries; attempt++) {
-                    const res = await fetch(url, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify(payload)
-                    });
-                    if (res.ok) {
-                        return res.json();
+
+                const candidates = model === TEXT_MODEL
+                    ? [TEXT_MODEL, "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+                    : [model];
+
+                let lastError = null;
+
+                for (const activeModel of candidates) {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${encodeURIComponent(key)}`;
+                    let delay = 900;
+
+                    for (let attempt = 0; attempt <= retries; attempt++) {
+                        let res;
+                        try {
+                            res = await fetch(url, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify(payload)
+                            });
+                        } catch (netErr) {
+                            lastError = new Error("NETWORK_ERROR: Gagal terhubung ke server Gemini. Cek koneksi internet/VPN/ad-blocker.");
+                            break;
+                        }
+
+                        if (res.ok) {
+                            return res.json();
+                        }
+
+                        let apiMsg = "";
+                        try {
+                            const errJson = await res.json();
+                            apiMsg = errJson?.error?.message || "";
+                        } catch {
+                            apiMsg = "";
+                        }
+
+                        const err = new Error(apiMsg ? `HTTP_${res.status}: ${apiMsg}` : `HTTP_${res.status}`);
+                        lastError = err;
+
+                        if ((res.status === 429 || res.status >= 500) && attempt < retries) {
+                            await new Promise(r => setTimeout(r, delay));
+                            delay *= 2;
+                            continue;
+                        }
+
+                        // Jika model tidak ditemukan/tidak didukung (404/400), coba model fallback berikutnya
+                        if (res.status === 404 && candidates.length > 1) {
+                            break;
+                        }
+
+                        // Untuk 400/401/403 (API key salah/diblokir), hentikan fallback agar pesan jelas
+                        if (res.status === 400 || res.status === 401 || res.status === 403) {
+                            throw err;
+                        }
+                        break;
                     }
-                    if (res.status === 429 && attempt < retries) {
-                        await new Promise(r => setTimeout(r, delay));
-                        delay *= 2;
-                        continue;
-                    }
-                    throw new Error(`HTTP_${res.status}`);
                 }
+
+                throw lastError || new Error("GEMINI_REQUEST_FAILED");
             }
 
             // ===== Helper Dropdown 12 Narator AI (6 Wanita & 6 Pria) =====
@@ -1232,8 +1303,8 @@ Buat tepat 3 variasi naskah VO full dengan sudut pandang (angle) berbeda, masing
                         }
                     });
 
-                    const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-                    const parsed = JSON.parse(raw);
+                    const raw = extractGeminiText(json) || "[]";
+                    const parsed = parseJsonLoose(raw);
 
                     currentVOs = (Array.isArray(parsed) ? parsed : []).slice(0, 3).map((item, i) => ({
                         angle: sanitizeContent(item.angle || `Variasi #${i + 1}`, platform),
@@ -1586,7 +1657,7 @@ ATURAN KETAT:
                         contents: [{ parts: [{ text: `Naskah asli:\n${vo.script}` }] }]
                     });
 
-                    const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                    const raw = extractGeminiText(json) || "";
                     const rewritten = sanitizeContent(raw, platform);
                     if (!rewritten) throw new Error("EMPTY_REWRITE");
 
@@ -1643,7 +1714,7 @@ ATURAN KETAT:
                         }
                     });
 
-                    const parsed = JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text || "[]");
+                    const parsed = parseJsonLoose(extractGeminiText(json) || "[]");
                     const items = (Array.isArray(parsed) ? parsed : []).slice(0, 5).map(s => ({
                         time: sanitizeContent(s.time || "Adegan", platform),
                         visual: sanitizeContent(s.visual || "", platform)
@@ -1860,7 +1931,7 @@ ATURAN KETAT:
                         }
                     });
 
-                    const parsed = JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text || "[]");
+                    const parsed = parseJsonLoose(extractGeminiText(json) || "[]");
                     currentHooks = (Array.isArray(parsed) ? parsed : []).slice(0, 10).map(h => ({
                         category: sanitizeContent(h.category || "Umum", platform),
                         text: sanitizeContent(h.text || "", platform)
