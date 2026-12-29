@@ -36,6 +36,9 @@
     <!-- lamejs CDN for 128kbps MP3 Encoding -->
     <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 
+    <!-- Tesseract.js CDN untuk OCR langsung di browser (tanpa API Key) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
     <style>
         body {
             background-color: #020617;
@@ -116,10 +119,10 @@
                 </button>
             </div>
 
-            <!-- Upload Foto Produk (Maks. 5 Foto + Auto-OCR Otomatis) -->
+            <!-- Upload Foto Produk (Maks. 5 Foto + Auto-OCR Tesseract.js) -->
             <div class="space-y-2">
                 <label class="block text-xs font-semibold text-slate-300">
-                    Foto Produk <span class="text-slate-500 font-normal">(Maks. 5 foto — JPG/PNG/WEBP, otomatis terbaca)</span>
+                    Foto Produk <span class="text-slate-500 font-normal">(Maks. 5 foto — JPG/PNG/WEBP, otomatis terbaca via Tesseract.js)</span>
                 </label>
 
                 <div id="dropzone" class="relative border-2 border-dashed border-slate-700 hover:border-orange-500/70 bg-slate-950/60 rounded-xl p-4 text-center transition cursor-pointer group">
@@ -132,7 +135,7 @@
                             Klik atau seret foto produk ke sini
                         </p>
                         <p class="text-[11px] text-slate-500">
-                            Maks. 5MB per foto • Nama &amp; deskripsi langsung terisi otomatis
+                            Maks. 5MB per foto • Nama &amp; deskripsi langsung terisi otomatis tanpa API Key
                         </p>
                     </div>
                 </div>
@@ -236,7 +239,7 @@
                 </div>
             </div>
 
-            <!-- Checklist Elemen Naskah (Semua tidak tercentang secara default) -->
+            <!-- Checklist Elemen Naskah (Semua KOSONG / tidak tercentang secara default) -->
             <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
                 <p class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                     <i class="fa-solid fa-list-check text-orange-400"></i>
@@ -567,14 +570,14 @@
         <span id="toastText"></span>
     </div>
 
-    <!-- ===== JAVASCRIPT UTAMA (BERSIH & TERSTRUKTUR) ===== -->
+    <!-- ===== JAVASCRIPT UTAMA (BERSIH, LENGKAP & TERSTRUKTUR) ===== -->
     <script>
         (function () {
             "use strict";
 
             // ===== Konstanta API & Penyimpanan Lokal =====
-            const apiKey = ""; // Disediakan otomatis oleh lingkungan Preview
-            const TEXT_MODEL = "gemini-3-flash-preview";
+            const apiKey = ""; // Disediakan otomatis oleh lingkungan Preview / bisa diisi untuk fitur Gemini AI
+            const TEXT_MODEL = "gemini-2.5-flash";
             const TTS_MODEL = "gemini-2.5-flash-preview-tts";
 
             const STORAGE_KEYS = {
@@ -753,7 +756,7 @@
                 }
             }
 
-            // ===== Helper Dropdown 12 Narator AI =====
+            // ===== Helper Dropdown 12 Narator AI (6 Wanita & 6 Pria) =====
             function voiceOptionsHTML() {
                 return `
                     <optgroup label="Suara Wanita">
@@ -789,7 +792,7 @@
                 });
             }
 
-            // ===== Upload Foto & Auto-OCR Otomatis (350ms Debounce) =====
+            // ===== Upload Foto & Auto-OCR via Tesseract.js (Jalan di GitHub Pages Tanpa API Key) =====
             function setOcrStatus(message, tone = "neutral") {
                 const el = document.getElementById("ocrStatus");
                 if (!el) return;
@@ -866,7 +869,7 @@
 
                 renderImagePreviews();
                 if (added > 0) {
-                    setOcrStatus("Membaca foto otomatis...", "loading");
+                    setOcrStatus("Memproses teks dari foto...", "loading");
                     scheduleAutoOCR(350);
                 }
             }
@@ -881,51 +884,52 @@
 
                 const btn = document.getElementById("btnRunOCR");
                 if (btn) btn.disabled = true;
-                setOcrStatus(isAuto ? "Membaca foto otomatis..." : "Membaca ulang foto...", "loading");
+                setOcrStatus("Memproses teks dari foto di browser...", "loading");
 
                 try {
-                    const parts = [
-                        {
-                            text: 'Baca seluruh teks dan informasi dari foto-foto produk ini. Kembalikan JSON murni dengan format tepat: {"productName": "nama produk singkat & jelas", "description": "rangkuman semua keunggulan, manfaat, bahan, ukuran, cara pakai, izin BPOM/halal jika terlihat, dan harga promo dalam bahasa Indonesia rapi tanpa tanda bintang (*)"}.'
-                        },
-                        ...uploadedImages.map(img => ({
-                            inlineData: { mimeType: img.mimeType, data: img.data }
-                        }))
-                    ];
+                    if (typeof Tesseract === "undefined") {
+                        throw new Error("TESSERACT_NOT_LOADED");
+                    }
 
-                    const json = await callGemini(TEXT_MODEL, {
-                        contents: [{ parts }],
-                        generationConfig: {
-                            responseMimeType: "application/json",
-                            responseSchema: {
-                                type: "OBJECT",
-                                properties: {
-                                    productName: { type: "STRING" },
-                                    description: { type: "STRING" }
-                                },
-                                propertyOrdering: ["productName", "description"]
+                    let allText = [];
+                    for (let i = 0; i < uploadedImages.length; i++) {
+                        setOcrStatus(`Membaca foto ${i + 1} dari ${uploadedImages.length}...`, "loading");
+                        const result = await Tesseract.recognize(uploadedImages[i].dataUrl, "ind+eng", {
+                            logger: m => {
+                                if (m.status === "recognizing text") {
+                                    const pct = Math.round((m.progress || 0) * 100);
+                                    setOcrStatus(`Membaca foto ${i + 1}/${uploadedImages.length} (${pct}%)...`, "loading");
+                                }
                             }
-                        }
-                    });
+                        });
+                        const text = (result?.data?.text || "").trim();
+                        if (text) allText.push(text);
+                    }
 
-                    const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-                    const cleaned = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-                    const parsed = JSON.parse(cleaned);
+                    const merged = sanitizeContent(allText.join("\n").replace(/\n{3,}/g, "\n\n"));
+                    if (!merged) {
+                        setOcrStatus("Teks tidak terbaca jelas. Coba foto lebih terang/fokus.", "error");
+                        showToast("Teks pada foto belum terbaca jelas.");
+                        return;
+                    }
 
-                    const pName = sanitizeContent(parsed.productName || "");
-                    const pDesc = sanitizeContent(parsed.description || "");
-
+                    const lines = merged.split("\n").map(l => l.trim()).filter(l => l.length > 2);
                     const nameEl = document.getElementById("productName");
                     const descEl = document.getElementById("productDesc");
-                    if (pName && nameEl) nameEl.value = pName;
-                    if (pDesc && descEl) descEl.value = pDesc;
 
-                    setOcrStatus("Foto terbaca — nama & deskripsi terisi", "success");
-                    showToast("Foto terbaca — nama & deskripsi terisi!");
+                    if (lines.length && nameEl && !nameEl.value.trim()) {
+                        nameEl.value = lines[0].slice(0, 80);
+                    }
+                    if (descEl) {
+                        descEl.value = merged;
+                    }
+
+                    setOcrStatus("Foto terbaca — nama & deskripsi terisi otomatis!", "success");
+                    showToast("Berhasil baca teks dari foto!");
                 } catch (err) {
-                    console.error("Auto-OCR error:", err);
+                    console.error("Tesseract OCR error:", err);
                     setOcrStatus("Gagal membaca foto. Coba klik Baca Ulang Foto.", "error");
-                    showToast("Gagal membaca foto produk otomatis.");
+                    showToast("Gagal membaca teks di foto.");
                 } finally {
                     ocrInFlight = false;
                     if (btn) btn.disabled = false;
@@ -947,8 +951,8 @@
                     commentBait: Boolean(document.getElementById("chkCommentBait")?.checked)
                 };
 
-                if (!name && !desc) {
-                    showToast("Isi nama/deskripsi produk atau upload foto dulu.");
+                if (!name && !desc && !customNotes && !uploadedImages.length) {
+                    showToast("Isi nama/deskripsi atau upload foto produk dulu.");
                     return;
                 }
 
@@ -1075,7 +1079,7 @@ Buat tepat 3 variasi naskah VO full dengan sudut pandang (angle) berbeda, masing
                         <div class="bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center space-y-2">
                             <i class="fa-solid fa-triangle-exclamation text-rose-400 text-xl"></i>
                             <p class="text-sm font-bold text-rose-300">Gagal membuat naskah VO</p>
-                            <p class="text-xs text-slate-400">Silakan periksa koneksi atau klik Generate 3 VO Full kembali.</p>
+                            <p class="text-xs text-slate-400">Pastikan API Key Gemini sudah terisi dan koneksi aktif.</p>
                         </div>
                     `;
                 } finally {
@@ -1160,7 +1164,6 @@ Buat tepat 3 variasi naskah VO full dengan sudut pandang (angle) berbeda, masing
                                 <span class="text-[11px] text-slate-400 font-medium">${escapeHTML(vo.platform)} • ${escapeHTML(vo.duration)} detik</span>
                             </div>
 
-                            <!-- Naskah Full / Mode Edit -->
                             ${vo.isEditing ? `
                                 <div class="space-y-2">
                                     <textarea id="editVoTextarea-${idx}" rows="6" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-orange-500 focus:ring-1 focus:ring-orange-500 text-sm text-slate-100 leading-relaxed outline-none resize-y">${escapeHTML(vo.script)}</textarea>
@@ -1175,7 +1178,6 @@ Buat tepat 3 variasi naskah VO full dengan sudut pandang (angle) berbeda, masing
                                 <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm text-slate-100 leading-relaxed whitespace-pre-wrap">${escapeHTML(vo.script)}</div>
                             `}
 
-                            <!-- Tombol Aksi Utama -->
                             <div class="flex flex-wrap items-center gap-2">
                                 <button type="button" data-action="copy-vo" data-idx="${idx}" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
                                     <i class="fa-regular fa-copy text-orange-400"></i>Salin VO
@@ -1194,7 +1196,6 @@ Buat tepat 3 variasi naskah VO full dengan sudut pandang (angle) berbeda, masing
                                 </button>
                             </div>
 
-                            <!-- Ubah Gaya Bahasa (6 Pilihan 1-Klik) -->
                             <div class="bg-slate-950/50 border border-slate-800 rounded-xl px-3 py-2 flex flex-wrap items-center gap-1.5">
                                 <span class="text-[11px] font-semibold text-slate-400 mr-1"><i class="fa-solid fa-pen-nib text-orange-400 mr-1"></i>Ubah Gaya:</span>
                                 <button type="button" data-action="rewrite-vo" data-idx="${idx}" data-style="Santai / Curhat" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Santai / Curhat</button>
@@ -1207,7 +1208,6 @@ Buat tepat 3 variasi naskah VO full dengan sudut pandang (angle) berbeda, masing
 
                             ${shotListHtml}
 
-                            <!-- Buat Suara AI (MP3) -->
                             <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
@@ -1226,13 +1226,11 @@ Buat tepat 3 variasi naskah VO full dengan sudut pandang (angle) berbeda, masing
                                 ${audioHtml}
                             </div>
 
-                            <!-- 3 Pilihan Judul -->
                             <div class="space-y-1.5">
                                 <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wide">3 Pilihan Judul</p>
                                 ${titlesHtml || '<p class="text-xs text-slate-500">Tidak ada judul.</p>'}
                             </div>
 
-                            <!-- Caption Singkat -->
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between">
                                     <p class="text-[11px] font-bold text-slate-300 uppercase tracking-wide">Caption Singkat</p>
@@ -1555,31 +1553,29 @@ ATURAN KETAT:
                                 <button type="button" data-action="copy-saved-vo" data-idx="${idx}" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center gap-1.5">
                                     <i class="fa-regular fa-copy text-orange-400"></i>Salin VO
                                 </button>
-                                <button type="button" data-action="edit-vo" data-idx="${idx}" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
+                                <button type="button" data-action="edit-saved-vo" data-idx="${idx}" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
                                     <i class="fa-solid fa-pen"></i>Edit Naskah
                                 </button>
                                 <button type="button" data-action="tele-saved" data-idx="${idx}" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-semibold flex items-center gap-1.5">
                                     <i class="fa-solid fa-tv"></i>Teleprompter
                                 </button>
-                                <button type="button" data-action="shot-list" data-idx="${idx}" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-violet-500/20 text-violet-300 border border-violet-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
+                                <button type="button" data-action="saved-shot-list" data-idx="${idx}" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-violet-500/20 text-violet-300 border border-violet-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
                                     <i class="fa-solid fa-clapperboard"></i>Ide Visual / Shot List
                                 </button>
                             </div>
 
-                            <!-- Ubah Gaya Bahasa (6 Pilihan 1-Klik) -->
                             <div class="bg-slate-950/50 border border-slate-800 rounded-xl px-3 py-2 flex flex-wrap items-center gap-1.5">
                                 <span class="text-[11px] font-semibold text-slate-400 mr-1"><i class="fa-solid fa-pen-nib text-orange-400 mr-1"></i>Ubah Gaya:</span>
-                                <button type="button" data-action="rewrite-vo" data-idx="${idx}" data-style="Santai / Curhat" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Santai / Curhat</button>
-                                <button type="button" data-action="rewrite-vo" data-idx="${idx}" data-style="Review Jujur" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Review Jujur</button>
-                                <button type="button" data-action="rewrite-vo" data-idx="${idx}" data-style="To-the-point" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">To-the-point</button>
-                                <button type="button" data-action="rewrite-vo" data-idx="${idx}" data-style="Obrolan Threads" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Obrolan Threads</button>
-                                <button type="button" data-action="rewrite-vo" data-idx="${idx}" data-style="Lucu Ceplas-Ceplos" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Lucu Ceplas-Ceplos</button>
-                                <button type="button" data-action="rewrite-vo" data-idx="${idx}" data-style="Elegan Tenang" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Elegan Tenang</button>
+                                <button type="button" data-action="rewrite-saved-vo" data-idx="${idx}" data-style="Santai / Curhat" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Santai / Curhat</button>
+                                <button type="button" data-action="rewrite-saved-vo" data-idx="${idx}" data-style="Review Jujur" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Review Jujur</button>
+                                <button type="button" data-action="rewrite-saved-vo" data-idx="${idx}" data-style="To-the-point" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">To-the-point</button>
+                                <button type="button" data-action="rewrite-saved-vo" data-idx="${idx}" data-style="Obrolan Threads" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Obrolan Threads</button>
+                                <button type="button" data-action="rewrite-saved-vo" data-idx="${idx}" data-style="Lucu Ceplas-Ceplos" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Lucu Ceplas-Ceplos</button>
+                                <button type="button" data-action="rewrite-saved-vo" data-idx="${idx}" data-style="Elegan Tenang" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-slate-200 text-[11px] font-semibold transition">Elegan Tenang</button>
                             </div>
 
                             ${shotListHtml}
 
-                            <!-- Buat Suara AI (MP3) -->
                             <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
@@ -1630,22 +1626,20 @@ ATURAN KETAT:
                 list.innerHTML = `
                     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
                         <i class="fa-solid fa-circle-notch fa-spin text-orange-400 text-2xl"></i>
-                        <p class="text-xs text-slate-300 font-semibold">Menyusun 10 kalimat hook kuat...</p>
+                        <p class="text-xs text-slate-300 font-semibold">Membuat 10 hook kuat untuk ${escapeHTML(platform)}...</p>
                     </div>
                 `;
 
-                const systemPrompt = `Buat tepat 10 hook pembuka video affiliate 3 detik pertama dalam bahasa Indonesia yang santai, kuat, memancing penasaran, dan nyambung ke produk.
-DILARANG: unsur syirik, hoax, sumpah, kata "wajib", kata "penyelamat", atau tanda bintang (*).`;
-
-                const userPrompt = `Produk: ${name || "Produk"}
-Deskripsi: ${desc || "-"}
-Platform: ${platform}
-Kelompokkan tiap hook ke salah satu kategori: "Masalah Harian", "Penasaran", "Review Jujur", "Hemat & Promo", atau "Umum".`;
+                const systemPrompt = `Buat tepat 10 kalimat hook pembuka video pendek 3 detik pertama yang sangat menarik dan nyambung ke produk.
+ATURAN KETAT:
+1. DILARANG menggunakan unsur syirik, klaim berlebihan, hoax, atau kalimat sumpah.
+2. DILARANG menggunakan kata "wajib", "penyelamat", atau tanda bintang (*).
+3. Kategori yang tersedia: "Masalah Harian", "Penasaran", "Review Jujur", "Hemat & Promo", "Umum".`;
 
                 try {
                     const json = await callGemini(TEXT_MODEL, {
                         systemInstruction: { parts: [{ text: systemPrompt }] },
-                        contents: [{ parts: [{ text: userPrompt }] }],
+                        contents: [{ parts: [{ text: `Produk: ${name}\nDeskripsi: ${desc}\nPlatform: ${platform}` }] }],
                         generationConfig: {
                             responseMimeType: "application/json",
                             responseSchema: {
@@ -1666,27 +1660,32 @@ Kelompokkan tiap hook ke salah satu kategori: "Masalah Harian", "Penasaran", "Re
                     currentHooks = (Array.isArray(parsed) ? parsed : []).slice(0, 10).map(h => ({
                         category: sanitizeContent(h.category || "Umum", platform),
                         text: sanitizeContent(h.text || "", platform)
-                    }));
+                    })).filter(h => h.text);
+
                     renderHooks();
                     showToast("10 hook kuat berhasil dibuat!");
                 } catch (err) {
-                    console.error("Hook error:", err);
-                    list.innerHTML = `<div class="bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center text-xs text-rose-300">Gagal membuat hook. Silakan coba lagi.</div>`;
+                    console.error("Generate hooks error:", err);
+                    list.innerHTML = `<div class="bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center text-xs text-rose-300">Gagal membuat 10 hook. Pastikan API Key Gemini aktif.</div>`;
                 }
             }
 
             function renderHooks() {
                 const list = document.getElementById("hooksList");
-                if (!currentHooks.length) return;
+                if (!list) return;
+                if (!currentHooks.length) {
+                    list.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Belum ada hook. Klik <strong class="text-orange-300">Buat 10 Hook</strong>.</div>`;
+                    return;
+                }
                 list.innerHTML = currentHooks.map((h, idx) => `
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div class="space-y-1 min-w-0">
-                            <span class="inline-block px-2 py-0.5 rounded-md bg-orange-500/15 text-orange-300 text-[10px] font-bold">${escapeHTML(h.category)}</span>
-                            <p class="text-sm text-slate-100 leading-snug">${escapeHTML(h.text)}</p>
+                            <span class="inline-block px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 text-[10px] font-bold">${escapeHTML(h.category)}</span>
+                            <p class="text-xs sm:text-sm text-slate-100 leading-relaxed">${idx + 1}. ${escapeHTML(h.text)}</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" data-action="copy-hook" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">Salin</button>
-                            <button type="button" data-action="save-hook" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-orange-500/20 hover:bg-orange-500 text-orange-300 hover:text-white text-xs font-semibold transition">Simpan</button>
+                            <button type="button" data-action="copy-hook" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold">Salin</button>
+                            <button type="button" data-action="save-hook" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-orange-500/20 hover:bg-orange-500 text-orange-300 hover:text-white text-[11px] font-semibold transition">Simpan</button>
                         </div>
                     </div>
                 `).join("");
@@ -1694,159 +1693,109 @@ Kelompokkan tiap hook ke salah satu kategori: "Masalah Harian", "Penasaran", "Re
 
             // ===== Bank Hook =====
             function renderBankHooks() {
-                const filter = document.getElementById("bankCategoryFilter")?.value || "ALL";
                 const list = document.getElementById("bankList");
-                const items = bankHooks
-                    .map((h, idx) => ({ ...h, _idx: idx }))
-                    .filter(h => filter === "ALL" || h.category === filter);
+                const filter = document.getElementById("bankCategoryFilter")?.value || "ALL";
+                if (!list) return;
 
-                if (!items.length) {
-                    list.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Belum ada hook di kategori ini.</div>`;
+                const filtered = filter === "ALL" ? bankHooks : bankHooks.filter(h => h.category === filter);
+                if (!filtered.length) {
+                    list.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Belum ada hook tersimpan di kategori ini.</div>`;
                     return;
                 }
 
-                list.innerHTML = items.map(h => `
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="space-y-1 min-w-0">
-                            <span class="inline-block px-2 py-0.5 rounded-md bg-slate-800 text-orange-300 text-[10px] font-bold">${escapeHTML(h.category)}</span>
-                            <p class="text-sm text-slate-100 leading-snug">${escapeHTML(h.text)}</p>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" data-action="copy-bank" data-idx="${h._idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">Salin</button>
-                            <button type="button" data-action="delete-bank" data-idx="${h._idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs font-semibold">Hapus</button>
-                        </div>
-                    </div>
-                `).join("");
-            }
-
-            // ===== Cek Risiko & Fakta =====
-            async function checkRiskScript() {
-                const text = document.getElementById("riskText").value.trim();
-                const platform = document.getElementById("riskPlatform").value;
-                if (!text) {
-                    showToast("Tempel naskah yang ingin diperiksa dulu.");
-                    return;
-                }
-
-                const resultEl = document.getElementById("riskResult");
-                resultEl.innerHTML = `
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-2">
-                        <i class="fa-solid fa-spinner fa-spin text-orange-400 text-xl"></i>
-                        <p class="text-xs text-slate-300">Menganalisis keamanan naskah untuk ${escapeHTML(platform)}...</p>
-                    </div>
-                `;
-
-                const systemPrompt = `Anda adalah auditor kepatuhan konten affiliate Indonesia untuk ${platform}. Periksa naskah dari potensi:
-- Klaim berlebihan / medis / hoax
-- Unsur syirik / takhayul
-- Kalimat sumpah
-- Kata "wajib" atau "penyelamat"
-- Kesalahan penyebutan keranjang (khusus Shopee Video harus "keranjang oren", bukan "keranjang oranye" atau "keranjang kuning").
-Berikan status ("Aman", "Perlu Revisi Ringan", atau "Berisiko Tinggi"), daftar temuan singkat, dan versi perbaikan yang lebih aman dan tetap persuasif tanpa tanda bintang (*).`;
-
-                try {
-                    const json = await callGemini(TEXT_MODEL, {
-                        systemInstruction: { parts: [{ text: systemPrompt }] },
-                        contents: [{ parts: [{ text: `Naskah:\n${text}` }] }],
-                        generationConfig: {
-                            responseMimeType: "application/json",
-                            responseSchema: {
-                                type: "OBJECT",
-                                properties: {
-                                    status: { type: "STRING" },
-                                    issues: { type: "ARRAY", items: { type: "STRING" } },
-                                    suggestion: { type: "STRING" }
-                                },
-                                propertyOrdering: ["status", "issues", "suggestion"]
-                            }
-                        }
-                    });
-
-                    const parsed = JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
-                    const status = sanitizeContent(parsed.status || "Aman", platform);
-                    const issues = (parsed.issues || []).map(i => sanitizeContent(i, platform));
-                    const suggestion = sanitizeContent(parsed.suggestion || "", platform);
-
-                    const badgeColor = status.toLowerCase().includes("tinggi")
-                        ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
-                        : status.toLowerCase().includes("revisi")
-                            ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-                            : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
-
-                    resultEl.innerHTML = `
-                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <h3 class="text-sm font-bold text-white">Hasil Pemeriksaan</h3>
-                                <span class="px-3 py-1 rounded-full border text-xs font-bold ${badgeColor}">${escapeHTML(status)}</span>
+                list.innerHTML = filtered.map((h) => {
+                    const realIdx = bankHooks.indexOf(h);
+                    return `
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div class="space-y-1 min-w-0">
+                                <span class="inline-block px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 text-[10px] font-bold">${escapeHTML(h.category || "Umum")}</span>
+                                <p class="text-xs sm:text-sm text-slate-100 leading-relaxed">${escapeHTML(h.text)}</p>
                             </div>
-                            ${issues.length ? `
-                                <ul class="list-disc list-inside text-xs text-slate-300 space-y-1">
-                                    ${issues.map(i => `<li>${escapeHTML(i)}</li>`).join("")}
-                                </ul>
-                            ` : `<p class="text-xs text-emerald-300">Tidak ditemukan indikasi kata atau klaim berisiko.</p>`}
-                            ${suggestion ? `
-                                <div class="space-y-1.5 pt-2 border-t border-slate-800">
-                                    <div class="flex items-center justify-between">
-                                        <p class="text-[11px] font-bold text-slate-300 uppercase">Saran Perbaikan Aman</p>
-                                        <button type="button" id="btnCopyRiskSuggestion" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-orange-300 text-[11px] font-semibold">Salin</button>
-                                    </div>
-                                    <div id="riskSuggestionText" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-200 whitespace-pre-wrap">${escapeHTML(suggestion)}</div>
-                                </div>
-                            ` : ""}
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" data-action="copy-bank-hook" data-idx="${realIdx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold">Salin</button>
+                                <button type="button" data-action="delete-bank-hook" data-idx="${realIdx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-[11px] font-semibold">Hapus</button>
+                            </div>
                         </div>
                     `;
+                }).join("");
+            }
 
-                    const btnCopy = document.getElementById("btnCopyRiskSuggestion");
-                    if (btnCopy) {
-                        btnCopy.addEventListener("click", () => copyText(suggestion, btnCopy, "Saran perbaikan"));
-                    }
-                } catch (err) {
-                    console.error("Risk check error:", err);
-                    resultEl.innerHTML = `<div class="bg-slate-900 border border-rose-500/40 rounded-2xl p-4 text-xs text-rose-300 text-center">Gagal memeriksa naskah. Coba lagi.</div>`;
+            // ===== Cek Risiko & Fakta (Lokal Tanpa API Key) =====
+            function checkRiskLocally() {
+                const text = document.getElementById("riskText")?.value.trim() || "";
+                const platform = document.getElementById("riskPlatform")?.value || "Shopee Video";
+                const out = document.getElementById("riskResult");
+                if (!out) return;
+                if (!text) {
+                    showToast("Tempel naskah yang ingin dicek dulu.");
+                    return;
+                }
+
+                const issues = [];
+                if (/\*/.test(text)) issues.push("Terdapat tanda bintang (*) — sebaiknya dihapus agar naskah bersih.");
+                if (/\bpenyelamat\b/i.test(text)) issues.push('Kata "penyelamat" terdeteksi — ganti dengan "solusi praktis".');
+                if (/\bwajib\b/i.test(text)) issues.push('Kata "wajib" terdeteksi — ganti dengan "cocok".');
+                if (platform === "Shopee Video" && /keranjang\s+(oranye|kuning)/i.test(text)) {
+                    issues.push('Untuk Shopee Video gunakan "keranjang oren", bukan keranjang oranye/kuning.');
+                }
+                if (/\b(sembuh total|pasti sembuh|100% ampuh|menjamin sembuh|terbukti secara ajaib|anti-gagal)\b/i.test(text)) {
+                    issues.push("Terdeteksi klaim berlebihan yang rawan kena pelanggaran platform.");
+                }
+                if (/\b(demi tuhan|bersumpah|sumpah)\b/i.test(text)) {
+                    issues.push("Terdeteksi kalimat sumpah — hindari agar promosi lebih aman & natural.");
+                }
+
+                if (!issues.length) {
+                    out.innerHTML = `
+                        <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-4 text-xs text-emerald-200 space-y-1">
+                            <p class="font-bold text-emerald-300"><i class="fa-solid fa-circle-check mr-1.5"></i>Naskah Aman!</p>
+                            <p>Tidak ditemukan kata terlarang, tanda bintang (*), maupun klaim berlebihan untuk ${escapeHTML(platform)}.</p>
+                        </div>
+                    `;
+                } else {
+                    out.innerHTML = `
+                        <div class="bg-amber-950/40 border border-amber-500/40 rounded-2xl p-4 text-xs text-amber-200 space-y-2">
+                            <p class="font-bold text-amber-300"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>Ditemukan ${issues.length} Catatan Perbaikan:</p>
+                            <ul class="list-disc list-inside space-y-1">${issues.map(i => `<li>${escapeHTML(i)}</li>`).join("")}</ul>
+                        </div>
+                    `;
                 }
             }
 
             // ===== Riwayat =====
             function renderHistory() {
                 const list = document.getElementById("historyList");
+                if (!list) return;
                 if (!historyItems.length) {
                     list.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Belum ada riwayat generate.</div>`;
                     return;
                 }
-                list.innerHTML = historyItems.map((h, idx) => `
+                list.innerHTML = historyItems.map((item, idx) => `
                     <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="text-sm font-bold text-white truncate">${escapeHTML(h.productName)}</p>
-                            <p class="text-[11px] text-slate-400">${escapeHTML(h.platform)} • ${escapeHTML(h.duration)} dtk • ${escapeHTML(h.time)}</p>
+                            <h4 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHTML(item.productName || "Produk")}</h4>
+                            <p class="text-[11px] text-slate-400">${escapeHTML(item.platform)} • ${escapeHTML(item.duration)} dtk • ${escapeHTML(item.time)}</p>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" data-action="copy-history" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
-                                Salin VO #1
-                            </button>
-                            <button type="button" data-action="restore-history" data-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-500 text-orange-300 hover:text-white text-xs font-semibold transition">
-                                Pulihkan
-                            </button>
-                            <button type="button" data-action="delete-history" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs transition" aria-label="Hapus riwayat">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </div>
+                        <button type="button" data-action="load-history" data-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-orange-500 hover:text-white text-orange-300 text-xs font-semibold transition">
+                            Muat Ulang
+                        </button>
                     </div>
                 `).join("");
             }
 
             // ===== Hasil Tes =====
-            function renderTests() {
+            function renderTestLogs() {
                 const list = document.getElementById("testList");
+                if (!list) return;
                 if (!testLogs.length) {
                     list.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Belum ada catatan hasil tes konten.</div>`;
                     return;
                 }
                 list.innerHTML = testLogs.map((t, idx) => `
                     <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-                        <div class="space-y-0.5 min-w-0">
-                            <p class="text-sm font-bold text-white truncate">${escapeHTML(t.label)}</p>
-                            <p class="text-[11px] text-slate-400">${escapeHTML(t.platform)} • <span class="text-sky-300 font-semibold">${t.views} views</span> • <span class="text-emerald-300 font-semibold">${t.orders} klik/order</span></p>
-                            ${t.note ? `<p class="text-xs text-slate-300">${escapeHTML(t.note)}</p>` : ""}
+                        <div class="min-w-0 space-y-0.5">
+                            <h4 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHTML(t.label)}</h4>
+                            <p class="text-[11px] text-slate-400">${escapeHTML(t.platform)} • Views: <strong class="text-slate-200">${escapeHTML(t.views)}</strong> • Klik/Order: <strong class="text-emerald-300">${escapeHTML(t.orders)}</strong>${t.note ? ` • ${escapeHTML(t.note)}` : ""}</p>
                         </div>
                         <button type="button" data-action="delete-test" data-idx="${idx}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs">
                             <i class="fa-solid fa-trash"></i>
@@ -1855,48 +1804,46 @@ Berikan status ("Aman", "Perlu Revisi Ringan", atau "Berisiko Tinggi"), daftar t
                 `).join("");
             }
 
-            // ===== Teleprompter (Tanpa Mikrofon / Tanpa Rekam Suara) =====
+            // ===== Teleprompter =====
             function openTeleprompter(text) {
                 const modal = document.getElementById("teleModal");
                 const content = document.getElementById("teleContent");
-                const container = document.getElementById("teleScrollContainer");
-                if (!modal || !content || !container) return;
-
+                const scroller = document.getElementById("teleScrollContainer");
+                if (!modal || !content || !scroller) return;
                 content.textContent = text || "";
-                container.scrollTop = 0;
+                scroller.scrollTop = 0;
                 teleScrollFloat = 0;
                 stopTeleScroll();
                 modal.classList.remove("hidden");
-                document.body.style.overflow = "hidden";
             }
 
             function closeTeleprompter() {
                 stopTeleScroll();
-                document.getElementById("teleModal").classList.add("hidden");
-                document.body.style.overflow = "";
+                document.getElementById("teleModal")?.classList.add("hidden");
             }
 
-            function teleStep() {
+            function stepTeleScroll() {
                 if (!teleScrolling) return;
-                const container = document.getElementById("teleScrollContainer");
-                const speed = parseInt(document.getElementById("teleSpeed").value, 10) || 3;
-                teleScrollFloat += speed * 0.45;
-                container.scrollTop = teleScrollFloat;
-
-                if (container.scrollTop + container.clientHeight >= container.scrollHeight - 2) {
-                    stopTeleScroll();
-                    return;
+                const scroller = document.getElementById("teleScrollContainer");
+                const speed = parseInt(document.getElementById("teleSpeed")?.value || "3", 10);
+                if (scroller) {
+                    teleScrollFloat += speed * 0.45;
+                    scroller.scrollTop = teleScrollFloat;
+                    if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) {
+                        stopTeleScroll();
+                        return;
+                    }
                 }
-                teleRafId = requestAnimationFrame(teleStep);
+                teleRafId = requestAnimationFrame(stepTeleScroll);
             }
 
             function startTeleScroll() {
-                const container = document.getElementById("teleScrollContainer");
-                teleScrollFloat = container.scrollTop;
                 teleScrolling = true;
+                const scroller = document.getElementById("teleScrollContainer");
+                teleScrollFloat = scroller ? scroller.scrollTop : 0;
                 const btn = document.getElementById("btnTeleToggle");
-                btn.innerHTML = `<i class="fa-solid fa-pause"></i><span>Jeda</span>`;
-                teleRafId = requestAnimationFrame(teleStep);
+                if (btn) btn.innerHTML = `<i class="fa-solid fa-pause"></i><span>Jeda</span>`;
+                teleRafId = requestAnimationFrame(stepTeleScroll);
             }
 
             function stopTeleScroll() {
@@ -1908,408 +1855,313 @@ Berikan status ("Aman", "Perlu Revisi Ringan", atau "Berisiko Tinggi"), daftar t
             }
 
             // ===== Event Listeners & Delegation =====
-            document.querySelectorAll(".tab-btn").forEach(btn => {
-                btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-            });
-
-            // Upload Foto & Drag Drop
-            const dropzone = document.getElementById("dropzone");
-            const imageInput = document.getElementById("imageInput");
-
-            dropzone.addEventListener("click", () => imageInput.click());
-            imageInput.addEventListener("change", (e) => {
-                handleImageFiles(e.target.files);
-                imageInput.value = "";
-            });
-
-            dropzone.addEventListener("dragover", (e) => {
-                e.preventDefault();
-                dropzone.classList.add("border-orange-500", "bg-orange-500/5");
-            });
-            dropzone.addEventListener("dragleave", () => {
-                dropzone.classList.remove("border-orange-500", "bg-orange-500/5");
-            });
-            dropzone.addEventListener("drop", (e) => {
-                e.preventDefault();
-                dropzone.classList.remove("border-orange-500", "bg-orange-500/5");
-                handleImageFiles(e.dataTransfer.files);
-            });
-
-            document.getElementById("imagePreviewGrid").addEventListener("click", (e) => {
-                const btn = e.target.closest("button[data-action='remove-img']");
-                if (!btn) return;
-                e.preventDefault();
-                e.stopPropagation();
-                uploadedImages.splice(parseInt(btn.dataset.idx, 10), 1);
-                renderImagePreviews();
-                if (!uploadedImages.length) setOcrStatus("", "neutral");
-            });
-
-            document.getElementById("btnRunOCR").addEventListener("click", () => runAutoOCR(false));
-
-            document.getElementById("btnResetForm").addEventListener("click", () => {
-                clearTimeout(ocrDebounceTimer);
-                uploadedImages = [];
-                renderImagePreviews();
-                document.getElementById("productName").value = "";
-                document.getElementById("productDesc").value = "";
-                const notesEl = document.getElementById("customVoNotes");
-                if (notesEl) notesEl.value = "";
-                ["chkPricePromo", "chkObjection", "chkCartCta", "chkCommentBait"].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.checked = false;
+            function bindEvents() {
+                // Navigasi tab
+                document.querySelectorAll(".tab-btn").forEach(btn => {
+                    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
                 });
-                setOcrStatus("", "neutral");
-                showToast("Form produk direset.");
-            });
 
-            document.getElementById("btnClearCustomNotes")?.addEventListener("click", () => {
-                const notesEl = document.getElementById("customVoNotes");
-                if (notesEl) {
-                    notesEl.value = "";
-                    notesEl.focus();
-                }
-                showToast("Catatan tambahan dibersihkan.");
-            });
+                // Upload / Dropzone
+                const dropzone = document.getElementById("dropzone");
+                const imageInput = document.getElementById("imageInput");
+                dropzone?.addEventListener("click", () => imageInput?.click());
+                imageInput?.addEventListener("change", (e) => {
+                    handleImageFiles(e.target.files);
+                    e.target.value = "";
+                });
+                dropzone?.addEventListener("dragover", (e) => {
+                    e.preventDefault();
+                    dropzone.classList.add("border-orange-500");
+                });
+                dropzone?.addEventListener("dragleave", () => {
+                    dropzone.classList.remove("border-orange-500");
+                });
+                dropzone?.addEventListener("drop", (e) => {
+                    e.preventDefault();
+                    dropzone.classList.remove("border-orange-500");
+                    handleImageFiles(e.dataTransfer?.files);
+                });
 
-            // Tombol Generate Utama
-            document.getElementById("btnGenerateVO").addEventListener("click", generateThreeVOs);
-            document.getElementById("btnQuickHooks").addEventListener("click", generateTenHooks);
-            document.getElementById("btnGenerateHooks").addEventListener("click", generateTenHooks);
+                document.getElementById("btnRunOCR")?.addEventListener("click", () => runAutoOCR(false));
+                document.getElementById("btnClearCustomNotes")?.addEventListener("click", () => {
+                    const el = document.getElementById("customVoNotes");
+                    if (el) el.value = "";
+                    showToast("Catatan tambahan dibersihkan.");
+                });
 
-            // Event Delegation: 3 Variasi VO Full
-            document.getElementById("voResults").addEventListener("click", (e) => {
-                const btn = e.target.closest("button[data-action]");
-                if (!btn) return;
-                const action = btn.dataset.action;
-                const idx = parseInt(btn.dataset.idx, 10);
-                const vo = currentVOs[idx];
-                if (!vo) return;
+                document.getElementById("btnResetForm")?.addEventListener("click", () => {
+                    uploadedImages = [];
+                    renderImagePreviews();
+                    setOcrStatus("");
+                    ["productName", "productDesc", "customVoNotes"].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.value = "";
+                    });
+                    ["chkPricePromo", "chkObjection", "chkCartCta", "chkCommentBait"].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.checked = false;
+                    });
+                    showToast("Form direset.");
+                });
 
-                if (action === "copy-vo") {
-                    copyText(vo.script, btn, "Naskah VO");
-                } else if (action === "edit-vo") {
-                    vo.isEditing = true;
-                    renderVOResults();
-                    document.getElementById(`editVoTextarea-${idx}`)?.focus();
-                } else if (action === "cancel-edit-vo") {
-                    vo.isEditing = false;
-                    renderVOResults();
-                } else if (action === "save-edit-vo") {
-                    const ta = document.getElementById(`editVoTextarea-${idx}`);
-                    const updated = sanitizeContent(ta?.value || "", vo.platform);
-                    if (!updated) {
-                        showToast("Naskah VO tidak boleh kosong.");
+                document.getElementById("btnGenerateVO")?.addEventListener("click", generateThreeVOs);
+                document.getElementById("btnQuickHooks")?.addEventListener("click", generateTenHooks);
+                document.getElementById("btnGenerateHooks")?.addEventListener("click", generateTenHooks);
+
+                document.getElementById("bankCategoryFilter")?.addEventListener("change", renderBankHooks);
+
+                document.getElementById("btnCheckRisk")?.addEventListener("click", checkRiskLocally);
+                document.getElementById("btnUseLatestVO")?.addEventListener("click", () => {
+                    if (!currentVOs.length) {
+                        showToast("Belum ada VO yang di-generate.");
                         return;
                     }
-                    vo.script = updated;
-                    vo.isEditing = false;
-                    renderVOResults();
-                    showToast("Perubahan naskah VO disimpan!");
-                } else if (action === "copy-vo-title") {
-                    const tidx = parseInt(btn.dataset.tidx, 10);
-                    copyText(vo.titles?.[tidx] || "", btn, `Judul ${tidx + 1}`);
-                } else if (action === "copy-vo-caption") {
-                    copyText(vo.caption || "", btn, "Caption");
-                } else if (action === "save-vo") {
+                    document.getElementById("riskText").value = currentVOs[0].script;
+                    showToast("VO #1 dimuat ke Cek Risiko.");
+                });
+
+                document.getElementById("btnClearHistory")?.addEventListener("click", () => {
+                    historyItems = [];
+                    saveJSON(STORAGE_KEYS.history, historyItems);
+                    renderHistory();
+                    showToast("Riwayat dibersihkan.");
+                });
+
+                document.getElementById("btnAddTestLog")?.addEventListener("click", () => {
+                    const label = document.getElementById("testLabel").value.trim();
+                    const platform = document.getElementById("testPlatform").value;
+                    const views = document.getElementById("testViews").value || "0";
+                    const orders = document.getElementById("testOrders").value || "0";
+                    const note = document.getElementById("testNote").value.trim();
+                    if (!label) {
+                        showToast("Isi label/nama produk dulu.");
+                        return;
+                    }
+                    testLogs.unshift({ label, platform, views, orders, note });
+                    saveJSON(STORAGE_KEYS.tests, testLogs);
+                    renderTestLogs();
+                    ["testLabel", "testViews", "testOrders", "testNote"].forEach(id => {
+                        document.getElementById(id).value = "";
+                    });
+                    showToast("Catatan tes disimpan!");
+                });
+
+                // Modal Isi Sendiri VO
+                const manualModal = document.getElementById("manualVoModal");
+                const closeManual = () => manualModal?.classList.add("hidden");
+                document.getElementById("btnOpenManualVo")?.addEventListener("click", () => manualModal?.classList.remove("hidden"));
+                document.getElementById("btnCloseManualVo")?.addEventListener("click", closeManual);
+                document.getElementById("btnCancelManualVo")?.addEventListener("click", closeManual);
+                document.getElementById("btnSaveManualVo")?.addEventListener("click", () => {
+                    const productName = sanitizeContent(document.getElementById("manualLabel").value.trim() || "VO Manual");
+                    const script = sanitizeContent(document.getElementById("manualScript").value.trim());
+                    if (!script) {
+                        showToast("Isi naskah VO lengkap dulu.");
+                        return;
+                    }
+                    const titles = ["manualTitle1", "manualTitle2", "manualTitle3"]
+                        .map(id => sanitizeContent(document.getElementById(id).value.trim()))
+                        .filter(Boolean);
+                    const caption = sanitizeContent(document.getElementById("manualCaption").value.trim());
                     savedVOs.unshift({
-                        productName: vo.productName || vo.angle,
-                        angle: vo.angle,
-                        platform: vo.platform,
-                        duration: vo.duration,
-                        script: vo.script,
-                        titles: [...(vo.titles || [])],
-                        caption: vo.caption || "",
-                        shotList: Array.isArray(vo.shotList) ? [...vo.shotList] : [],
-                        shotListOpen: Boolean(vo.shotListOpen),
-                        savedAt: new Date().toLocaleDateString("id-ID")
+                        productName,
+                        script,
+                        titles,
+                        caption,
+                        platform: document.getElementById("platformSelect").value,
+                        savedAt: new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+                        shotList: [],
+                        shotListOpen: false,
+                        isEditing: false
                     });
                     saveJSON(STORAGE_KEYS.saved, savedVOs);
                     renderSavedVOs();
-                    showToast("VO beserta judul & caption tersimpan!");
-                } else if (action === "tele-vo") {
-                    openTeleprompter(vo.script);
-                } else if (action === "rewrite-vo") {
-                    rewriteVOStyle(idx, btn.dataset.style || "Santai / Curhat", btn, false);
-                } else if (action === "shot-list") {
-                    generateShotListForVO(idx, btn, false);
-                } else if (action === "toggle-shotlist") {
-                    vo.shotListOpen = !vo.shotListOpen;
-                    renderVOResults();
-                } else if (action === "copy-shotlist") {
-                    copyText(formatShotListText(vo.shotList), btn, "Shot List");
-                } else if (action === "gen-tts") {
-                    generateTTSForVO(idx, btn, false);
-                } else if (action === "download-mp3") {
-                    downloadMp3Blob(idx, false);
-                }
-            });
+                    ["manualLabel", "manualScript", "manualTitle1", "manualTitle2", "manualTitle3", "manualCaption"].forEach(id => {
+                        document.getElementById(id).value = "";
+                    });
+                    closeManual();
+                    showToast("VO manual tersimpan!");
+                });
 
-            // Event Delegation: VO Tersimpan
-            document.getElementById("savedList").addEventListener("click", (e) => {
-                const btn = e.target.closest("button[data-action]");
-                if (!btn) return;
-                const action = btn.dataset.action;
-                const idx = parseInt(btn.dataset.idx, 10);
-                const vo = savedVOs[idx];
-                if (!vo) return;
+                // Teleprompter controls
+                document.getElementById("btnCloseTele")?.addEventListener("click", closeTeleprompter);
+                document.getElementById("btnTeleToggle")?.addEventListener("click", () => {
+                    if (teleScrolling) stopTeleScroll();
+                    else startTeleScroll();
+                });
+                document.getElementById("btnTeleReset")?.addEventListener("click", () => {
+                    stopTeleScroll();
+                    const scroller = document.getElementById("teleScrollContainer");
+                    if (scroller) scroller.scrollTop = 0;
+                    teleScrollFloat = 0;
+                });
+                document.getElementById("teleSpeed")?.addEventListener("input", (e) => {
+                    document.getElementById("teleSpeedVal").textContent = e.target.value;
+                });
+                document.getElementById("btnTeleFontMinus")?.addEventListener("click", () => {
+                    teleFontSize = Math.max(16, teleFontSize - 4);
+                    document.getElementById("teleContent").style.fontSize = `${teleFontSize}px`;
+                });
+                document.getElementById("btnTeleFontPlus")?.addEventListener("click", () => {
+                    teleFontSize = Math.min(56, teleFontSize + 4);
+                    document.getElementById("teleContent").style.fontSize = `${teleFontSize}px`;
+                });
+                document.getElementById("btnTeleMirror")?.addEventListener("click", () => {
+                    teleMirrored = !teleMirrored;
+                    document.getElementById("teleContent")?.classList.toggle("mirror-x", teleMirrored);
+                });
 
-                if (action === "copy-saved-vo") {
-                    copyText(vo.script, btn, "Naskah VO");
-                } else if (action === "edit-vo") {
-                    vo.isEditing = true;
-                    renderSavedVOs();
-                    document.getElementById(`editSavedVoTextarea-${idx}`)?.focus();
-                } else if (action === "cancel-edit-saved-vo") {
-                    vo.isEditing = false;
-                    renderSavedVOs();
-                } else if (action === "save-edit-saved-vo") {
-                    const ta = document.getElementById(`editSavedVoTextarea-${idx}`);
-                    const updated = sanitizeContent(ta?.value || "", vo.platform);
-                    if (!updated) {
-                        showToast("Naskah VO tidak boleh kosong.");
+                // Event Delegation Global untuk tombol dinamis
+                document.addEventListener("click", (e) => {
+                    const btn = e.target.closest("[data-action]");
+                    if (!btn) return;
+                    const action = btn.dataset.action;
+                    const idx = parseInt(btn.dataset.idx, 10);
+                    const tidx = parseInt(btn.dataset.tidx, 10);
+
+                    if (action === "remove-img") {
+                        uploadedImages.splice(idx, 1);
+                        renderImagePreviews();
                         return;
                     }
-                    vo.script = updated;
-                    vo.isEditing = false;
-                    saveJSON(STORAGE_KEYS.saved, savedVOs);
-                    renderSavedVOs();
-                    showToast("Perubahan naskah tersimpan!");
-                } else if (action === "copy-saved-title") {
-                    const tidx = parseInt(btn.dataset.tidx, 10);
-                    copyText(vo.titles?.[tidx] || "", btn, `Judul ${tidx + 1}`);
-                } else if (action === "copy-saved-caption") {
-                    copyText(vo.caption || "", btn, "Caption");
-                } else if (action === "tele-saved") {
-                    openTeleprompter(vo.script);
-                } else if (action === "rewrite-vo") {
-                    rewriteVOStyle(idx, btn.dataset.style || "Santai / Curhat", btn, true);
-                } else if (action === "shot-list") {
-                    generateShotListForVO(idx, btn, true);
-                } else if (action === "toggle-saved-shotlist") {
-                    vo.shotListOpen = !vo.shotListOpen;
-                    saveJSON(STORAGE_KEYS.saved, savedVOs);
-                    renderSavedVOs();
-                } else if (action === "copy-saved-shotlist") {
-                    copyText(formatShotListText(vo.shotList), btn, "Shot List");
-                } else if (action === "gen-saved-tts") {
-                    generateTTSForVO(idx, btn, true);
-                } else if (action === "download-saved-mp3") {
-                    downloadMp3Blob(idx, true);
-                } else if (action === "delete-saved") {
-                    if (savedAudioBlobs[idx]?.url) URL.revokeObjectURL(savedAudioBlobs[idx].url);
-                    savedAudioBlobs = {};
-                    savedVOs.splice(idx, 1);
-                    saveJSON(STORAGE_KEYS.saved, savedVOs);
-                    renderSavedVOs();
-                    showToast("VO dihapus dari daftar tersimpan.");
-                }
-            });
-
-            // Modal Isi Sendiri VO
-            const manualModal = document.getElementById("manualVoModal");
-            document.getElementById("btnOpenManualVo").addEventListener("click", () => manualModal.classList.remove("hidden"));
-            document.getElementById("btnCloseManualVo").addEventListener("click", () => manualModal.classList.add("hidden"));
-            document.getElementById("btnCancelManualVo").addEventListener("click", () => manualModal.classList.add("hidden"));
-            manualModal.addEventListener("click", (e) => {
-                if (e.target === manualModal) manualModal.classList.add("hidden");
-            });
-
-            document.getElementById("btnSaveManualVo").addEventListener("click", () => {
-                const script = sanitizeContent(document.getElementById("manualScript").value.trim());
-                if (!script) {
-                    showToast("Isi naskah VO terlebih dahulu.");
-                    return;
-                }
-                const label = sanitizeContent(document.getElementById("manualLabel").value.trim()) || "VO Manual";
-                const titles = [
-                    document.getElementById("manualTitle1").value.trim(),
-                    document.getElementById("manualTitle2").value.trim(),
-                    document.getElementById("manualTitle3").value.trim()
-                ].filter(Boolean).map(t => sanitizeContent(t));
-                const caption = sanitizeContent(document.getElementById("manualCaption").value.trim());
-
-                savedVOs.unshift({
-                    productName: label,
-                    platform: document.getElementById("platformSelect").value,
-                    script,
-                    titles,
-                    caption,
-                    shotList: [],
-                    shotListOpen: false,
-                    isEditing: false,
-                    savedAt: new Date().toLocaleDateString("id-ID")
-                });
-                saveJSON(STORAGE_KEYS.saved, savedVOs);
-                renderSavedVOs();
-                manualModal.classList.add("hidden");
-                ["manualLabel", "manualScript", "manualTitle1", "manualTitle2", "manualTitle3", "manualCaption"].forEach(id => {
-                    document.getElementById(id).value = "";
-                });
-                showToast("VO manual berhasil disimpan!");
-            });
-
-            // Event Delegation: 10 Hook Kuat
-            document.getElementById("hooksList").addEventListener("click", (e) => {
-                const btn = e.target.closest("button[data-action]");
-                if (!btn) return;
-                const idx = parseInt(btn.dataset.idx, 10);
-                const h = currentHooks[idx];
-                if (!h) return;
-
-                if (btn.dataset.action === "copy-hook") {
-                    copyText(h.text, btn, "Hook");
-                } else if (btn.dataset.action === "save-hook") {
-                    bankHooks.unshift({ category: h.category, text: h.text });
-                    saveJSON(STORAGE_KEYS.bank, bankHooks);
-                    renderBankHooks();
-                    showToast("Hook disimpan ke Bank Hook!");
-                }
-            });
-
-            // Bank Hook
-            document.getElementById("bankCategoryFilter").addEventListener("change", renderBankHooks);
-            document.getElementById("bankList").addEventListener("click", (e) => {
-                const btn = e.target.closest("button[data-action]");
-                if (!btn) return;
-                const idx = parseInt(btn.dataset.idx, 10);
-                const h = bankHooks[idx];
-                if (!h) return;
-
-                if (btn.dataset.action === "copy-bank") {
-                    copyText(h.text, btn, "Hook");
-                } else if (btn.dataset.action === "delete-bank") {
-                    bankHooks.splice(idx, 1);
-                    saveJSON(STORAGE_KEYS.bank, bankHooks);
-                    renderBankHooks();
-                    showToast("Hook dihapus.");
-                }
-            });
-
-            // Cek Risiko & Fakta
-            document.getElementById("btnCheckRisk").addEventListener("click", checkRiskScript);
-            document.getElementById("btnUseLatestVO").addEventListener("click", () => {
-                if (!currentVOs.length) {
-                    showToast("Belum ada VO yang di-generate.");
-                    return;
-                }
-                document.getElementById("riskText").value = currentVOs[0].script;
-                document.getElementById("riskPlatform").value = currentVOs[0].platform || "Shopee Video";
-                showToast("Naskah VO #1 dimuat.");
-            });
-
-            // Riwayat
-            document.getElementById("btnClearHistory").addEventListener("click", () => {
-                historyItems = [];
-                saveJSON(STORAGE_KEYS.history, historyItems);
-                renderHistory();
-                showToast("Riwayat dibersihkan.");
-            });
-            document.getElementById("historyList").addEventListener("click", (e) => {
-                const btn = e.target.closest("button[data-action]");
-                if (!btn) return;
-                const idx = parseInt(btn.dataset.idx, 10);
-                const h = historyItems[idx];
-                if (!h) return;
-
-                if (btn.dataset.action === "copy-history") {
-                    const firstScript = h.vos?.[0]?.script || "";
-                    copyText(firstScript, btn, "VO #1 Riwayat");
-                } else if (btn.dataset.action === "restore-history") {
-                    document.getElementById("productName").value = h.productName || "";
-                    document.getElementById("productDesc").value = h.productDesc || "";
-                    const notesEl = document.getElementById("customVoNotes");
-                    if (notesEl) notesEl.value = h.customNotes || "";
-                    document.getElementById("platformSelect").value = h.platform || "Shopee Video";
-                    document.getElementById("durationSelect").value = h.duration || "30";
-                    if (h.checklist) {
-                        const cPrice = document.getElementById("chkPricePromo");
-                        const cObj = document.getElementById("chkObjection");
-                        const cCart = document.getElementById("chkCartCta");
-                        const cComm = document.getElementById("chkCommentBait");
-                        if (cPrice) cPrice.checked = Boolean(h.checklist.pricePromo);
-                        if (cObj) cObj.checked = Boolean(h.checklist.objection);
-                        if (cCart) cCart.checked = Boolean(h.checklist.cartCta);
-                        if (cComm) cComm.checked = Boolean(h.checklist.commentBait);
+                    if (action === "copy-vo") return copyText(currentVOs[idx]?.script, btn, "Naskah VO");
+                    if (action === "copy-vo-title") return copyText(currentVOs[idx]?.titles?.[tidx], btn, "Judul");
+                    if (action === "copy-vo-caption") return copyText(currentVOs[idx]?.caption, btn, "Caption");
+                    if (action === "edit-vo") {
+                        currentVOs[idx].isEditing = true;
+                        renderVOResults();
+                        return;
                     }
-                    currentVOs = h.vos || [];
-                    renderVOResults();
-                    switchTab("vo");
-                    showToast("Sesi riwayat dipulihkan.");
-                } else if (btn.dataset.action === "delete-history") {
-                    historyItems.splice(idx, 1);
-                    saveJSON(STORAGE_KEYS.history, historyItems);
-                    renderHistory();
-                    showToast("Item riwayat dihapus.");
-                }
-            });
+                    if (action === "cancel-edit-vo") {
+                        currentVOs[idx].isEditing = false;
+                        renderVOResults();
+                        return;
+                    }
+                    if (action === "save-edit-vo") {
+                        const ta = document.getElementById(`editVoTextarea-${idx}`);
+                        if (ta) currentVOs[idx].script = sanitizeContent(ta.value, currentVOs[idx].platform);
+                        currentVOs[idx].isEditing = false;
+                        renderVOResults();
+                        showToast("Perubahan naskah disimpan!");
+                        return;
+                    }
+                    if (action === "save-vo") {
+                        const vo = currentVOs[idx];
+                        if (!vo) return;
+                        savedVOs.unshift({
+                            ...JSON.parse(JSON.stringify(vo)),
+                            isEditing: false,
+                            savedAt: new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+                        });
+                        saveJSON(STORAGE_KEYS.saved, savedVOs);
+                        renderSavedVOs();
+                        showToast("VO disimpan ke tab VO Tersimpan!");
+                        return;
+                    }
+                    if (action === "tele-vo") return openTeleprompter(currentVOs[idx]?.script);
+                    if (action === "shot-list") return generateShotListForVO(idx, btn, false);
+                    if (action === "toggle-shotlist") {
+                        currentVOs[idx].shotListOpen = !currentVOs[idx].shotListOpen;
+                        renderVOResults();
+                        return;
+                    }
+                    if (action === "copy-shotlist") return copyText(formatShotListText(currentVOs[idx]?.shotList), btn, "Shot List");
+                    if (action === "rewrite-vo") return rewriteVOStyle(idx, btn.dataset.style, btn, false);
+                    if (action === "gen-tts") return generateTTSForVO(idx, btn, false);
+                    if (action === "download-mp3") return downloadMp3Blob(idx, false);
 
-            // Hasil Tes
-            document.getElementById("btnAddTestLog").addEventListener("click", () => {
-                const label = document.getElementById("testLabel").value.trim();
-                if (!label) {
-                    showToast("Isi label / nama produk tes dulu.");
-                    return;
-                }
-                testLogs.unshift({
-                    label,
-                    platform: document.getElementById("testPlatform").value,
-                    views: parseInt(document.getElementById("testViews").value, 10) || 0,
-                    orders: parseInt(document.getElementById("testOrders").value, 10) || 0,
-                    note: document.getElementById("testNote").value.trim()
+                    // Saved VOs
+                    if (action === "delete-saved") {
+                        savedVOs.splice(idx, 1);
+                        saveJSON(STORAGE_KEYS.saved, savedVOs);
+                        renderSavedVOs();
+                        showToast("VO dihapus.");
+                        return;
+                    }
+                    if (action === "copy-saved-vo") return copyText(savedVOs[idx]?.script, btn, "Naskah VO");
+                    if (action === "copy-saved-title") return copyText(savedVOs[idx]?.titles?.[tidx], btn, "Judul");
+                    if (action === "copy-saved-caption") return copyText(savedVOs[idx]?.caption, btn, "Caption");
+                    if (action === "edit-saved-vo") {
+                        savedVOs[idx].isEditing = true;
+                        renderSavedVOs();
+                        return;
+                    }
+                    if (action === "cancel-edit-saved-vo") {
+                        savedVOs[idx].isEditing = false;
+                        renderSavedVOs();
+                        return;
+                    }
+                    if (action === "save-edit-saved-vo") {
+                        const ta = document.getElementById(`editSavedVoTextarea-${idx}`);
+                        if (ta) savedVOs[idx].script = sanitizeContent(ta.value, savedVOs[idx].platform);
+                        savedVOs[idx].isEditing = false;
+                        saveJSON(STORAGE_KEYS.saved, savedVOs);
+                        renderSavedVOs();
+                        showToast("Perubahan naskah tersimpan!");
+                        return;
+                    }
+                    if (action === "tele-saved") return openTeleprompter(savedVOs[idx]?.script);
+                    if (action === "saved-shot-list") return generateShotListForVO(idx, btn, true);
+                    if (action === "toggle-saved-shotlist") {
+                        savedVOs[idx].shotListOpen = !savedVOs[idx].shotListOpen;
+                        saveJSON(STORAGE_KEYS.saved, savedVOs);
+                        renderSavedVOs();
+                        return;
+                    }
+                    if (action === "copy-saved-shotlist") return copyText(formatShotListText(savedVOs[idx]?.shotList), btn, "Shot List");
+                    if (action === "rewrite-saved-vo") return rewriteVOStyle(idx, btn.dataset.style, btn, true);
+                    if (action === "gen-saved-tts") return generateTTSForVO(idx, btn, true);
+                    if (action === "download-saved-mp3") return downloadMp3Blob(idx, true);
+
+                    // Hooks & Bank Hook
+                    if (action === "copy-hook") return copyText(currentHooks[idx]?.text, btn, "Hook");
+                    if (action === "save-hook") {
+                        const h = currentHooks[idx];
+                        if (!h) return;
+                        bankHooks.unshift({ ...h });
+                        saveJSON(STORAGE_KEYS.bank, bankHooks);
+                        renderBankHooks();
+                        showToast("Hook disimpan ke Bank Hook!");
+                        return;
+                    }
+                    if (action === "copy-bank-hook") return copyText(bankHooks[idx]?.text, btn, "Hook");
+                    if (action === "delete-bank-hook") {
+                        bankHooks.splice(idx, 1);
+                        saveJSON(STORAGE_KEYS.bank, bankHooks);
+                        renderBankHooks();
+                        showToast("Hook dihapus.");
+                        return;
+                    }
+
+                    // History & Tests
+                    if (action === "load-history") {
+                        const item = historyItems[idx];
+                        if (!item) return;
+                        document.getElementById("productName").value = item.productName || "";
+                        document.getElementById("productDesc").value = item.productDesc || "";
+                        document.getElementById("customVoNotes").value = item.customNotes || "";
+                        currentVOs = JSON.parse(JSON.stringify(item.vos || []));
+                        renderVOResults();
+                        switchTab("vo");
+                        showToast("Riwayat dimuat!");
+                        return;
+                    }
+                    if (action === "delete-test") {
+                        testLogs.splice(idx, 1);
+                        saveJSON(STORAGE_KEYS.tests, testLogs);
+                        renderTestLogs();
+                        showToast("Catatan tes dihapus.");
+                        return;
+                    }
                 });
-                saveJSON(STORAGE_KEYS.tests, testLogs);
-                renderTests();
-                ["testLabel", "testViews", "testOrders", "testNote"].forEach(id => {
-                    document.getElementById(id).value = "";
-                });
-                showToast("Catatan tes tersimpan!");
-            });
-            document.getElementById("testList").addEventListener("click", (e) => {
-                const btn = e.target.closest("button[data-action='delete-test']");
-                if (!btn) return;
-                testLogs.splice(parseInt(btn.dataset.idx, 10), 1);
-                saveJSON(STORAGE_KEYS.tests, testLogs);
-                renderTests();
-                showToast("Catatan tes dihapus.");
-            });
+            }
 
-            // Kontrol Teleprompter
-            document.getElementById("btnCloseTele").addEventListener("click", closeTeleprompter);
-            document.getElementById("btnTeleToggle").addEventListener("click", () => {
-                if (teleScrolling) stopTeleScroll();
-                else startTeleScroll();
-            });
-            document.getElementById("btnTeleReset").addEventListener("click", () => {
-                stopTeleScroll();
-                teleScrollFloat = 0;
-                document.getElementById("teleScrollContainer").scrollTop = 0;
-            });
-            document.getElementById("teleSpeed").addEventListener("input", (e) => {
-                document.getElementById("teleSpeedVal").textContent = e.target.value;
-            });
-            document.getElementById("btnTeleFontMinus").addEventListener("click", () => {
-                teleFontSize = Math.max(16, teleFontSize - 4);
-                document.getElementById("teleContent").style.fontSize = `${teleFontSize}px`;
-            });
-            document.getElementById("btnTeleFontPlus").addEventListener("click", () => {
-                teleFontSize = Math.min(64, teleFontSize + 4);
-                document.getElementById("teleContent").style.fontSize = `${teleFontSize}px`;
-            });
-            document.getElementById("btnTeleMirror").addEventListener("click", () => {
-                teleMirrored = !teleMirrored;
-                document.getElementById("teleContent").classList.toggle("mirror-x", teleMirrored);
-            });
-
-            // Inisialisasi Tampilan Awal (Semua checkbox tidak tercentang)
-            ["chkPricePromo", "chkObjection", "chkCartCta", "chkCommentBait"].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.checked = false;
-            });
+            // ===== Inisialisasi Awal =====
+            bindEvents();
             renderSavedVOs();
             renderBankHooks();
             renderHistory();
-            renderTests();
+            renderTestLogs();
         })();
     </script>
 </body>
