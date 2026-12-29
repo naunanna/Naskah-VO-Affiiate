@@ -38,6 +38,15 @@
 
     <!-- Tesseract.js CDN untuk OCR langsung di browser (tanpa API Key) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script>
+        (function () {
+            if (typeof window.Tesseract === "undefined") {
+                var fb = document.createElement("script");
+                fb.src = "https://unpkg.com/tesseract.js@5/dist/tesseract.min.js";
+                document.head.appendChild(fb);
+            }
+        })();
+    </script>
 
     <style>
         body {
@@ -122,7 +131,7 @@
             <!-- Upload Foto Produk (Maks. 5 Foto + Auto-OCR Tesseract.js) -->
             <div class="space-y-2">
                 <label class="block text-xs font-semibold text-slate-300">
-                    Foto Produk <span class="text-slate-500 font-normal">(Maks. 5 foto — JPG/PNG/WEBP, otomatis terbaca via Tesseract.js)</span>
+                    Foto Produk <span class="text-slate-500 font-normal">(Maks. 5 foto — JPG/PNG/WEBP, OCR lokal Tesseract.js)</span>
                 </label>
 
                 <div id="dropzone" class="relative border-2 border-dashed border-slate-700 hover:border-orange-500/70 bg-slate-950/60 rounded-xl p-4 text-center transition cursor-pointer group">
@@ -576,7 +585,18 @@
             "use strict";
 
             // ===== Konstanta API & Penyimpanan Lokal =====
-            const apiKey = ""; // Disediakan otomatis oleh lingkungan Preview / bisa diisi untuk fitur Gemini AI
+            const apiKey = (() => {
+                try {
+                    const q = new URLSearchParams(window.location.search).get("key");
+                    if (q) {
+                        localStorage.setItem("affiliatevo_gemini_key", q.trim());
+                        return q.trim();
+                    }
+                    return localStorage.getItem("affiliatevo_gemini_key") || "";
+                } catch {
+                    return "";
+                }
+            })();
             const TEXT_MODEL = "gemini-2.5-flash";
             const TTS_MODEL = "gemini-2.5-flash-preview-tts";
 
@@ -874,6 +894,80 @@
                 }
             }
 
+            async function ensureTesseractReady() {
+                if (typeof window.Tesseract !== "undefined") return window.Tesseract;
+                const urls = [
+                    "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js",
+                    "https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"
+                ];
+                for (const src of urls) {
+                    try {
+                        await new Promise((resolve, reject) => {
+                            const s = document.createElement("script");
+                            s.src = src;
+                            s.async = true;
+                            s.onload = () => resolve();
+                            s.onerror = () => reject(new Error("LOAD_FAILED:" + src));
+                            document.head.appendChild(s);
+                        });
+                        if (typeof window.Tesseract !== "undefined") return window.Tesseract;
+                    } catch (e) {
+                        console.warn("CDN fallback gagal:", e);
+                    }
+                }
+                throw new Error("TESSERACT_CDN_BLOCKED");
+            }
+
+            async function preprocessImageForOCR(dataUrl) {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        try {
+                            const maxDim = 1800;
+                            let w = img.naturalWidth || img.width;
+                            let h = img.naturalHeight || img.height;
+                            if (w > maxDim || h > maxDim) {
+                                const scale = Math.min(maxDim / w, maxDim / h);
+                                w = Math.round(w * scale);
+                                h = Math.round(h * scale);
+                            }
+                            const canvas = document.createElement("canvas");
+                            canvas.width = Math.max(1, w);
+                            canvas.height = Math.max(1, h);
+                            const ctx = canvas.getContext("2d");
+                            ctx.filter = "grayscale(100%) contrast(145%)";
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            resolve(canvas.toDataURL("image/png"));
+                        } catch {
+                            resolve(dataUrl);
+                        }
+                    };
+                    img.onerror = () => resolve(dataUrl);
+                    img.src = dataUrl;
+                });
+            }
+
+            async function recognizeSingleImage(T, imageSource, idx, total) {
+                const logger = m => {
+                    if (m.status === "loading tesseract core" || m.status === "initializing tesseract") {
+                        setOcrStatus(`Menyiapkan mesin OCR (${idx + 1}/${total})...`, "loading");
+                    } else if (m.status === "downloading traineddata") {
+                        const pct = Math.round((m.progress || 0) * 100);
+                        setOcrStatus(`Unduh data bahasa OCR ${idx + 1}/${total} (${pct}%)...`, "loading");
+                    } else if (m.status === "recognizing text") {
+                        const pct = Math.round((m.progress || 0) * 100);
+                        setOcrStatus(`Membaca foto ${idx + 1}/${total} (${pct}%)...`, "loading");
+                    }
+                };
+
+                try {
+                    return await T.recognize(imageSource, "ind+eng", { logger });
+                } catch (err) {
+                    console.warn("OCR ind+eng gagal, coba eng:", err);
+                    return await T.recognize(imageSource, "eng", { logger });
+                }
+            }
+
             async function runAutoOCR(isAuto = false) {
                 if (!uploadedImages.length) {
                     if (!isAuto) showToast("Upload minimal 1 foto produk dulu.");
@@ -887,21 +981,13 @@
                 setOcrStatus("Memproses teks dari foto di browser...", "loading");
 
                 try {
-                    if (typeof Tesseract === "undefined") {
-                        throw new Error("TESSERACT_NOT_LOADED");
-                    }
+                    const T = await ensureTesseractReady();
 
                     let allText = [];
                     for (let i = 0; i < uploadedImages.length; i++) {
-                        setOcrStatus(`Membaca foto ${i + 1} dari ${uploadedImages.length}...`, "loading");
-                        const result = await Tesseract.recognize(uploadedImages[i].dataUrl, "ind+eng", {
-                            logger: m => {
-                                if (m.status === "recognizing text") {
-                                    const pct = Math.round((m.progress || 0) * 100);
-                                    setOcrStatus(`Membaca foto ${i + 1}/${uploadedImages.length} (${pct}%)...`, "loading");
-                                }
-                            }
-                        });
+                        setOcrStatus(`Menyiapkan foto ${i + 1} dari ${uploadedImages.length}...`, "loading");
+                        const processedUrl = await preprocessImageForOCR(uploadedImages[i].dataUrl);
+                        const result = await recognizeSingleImage(T, processedUrl, i, uploadedImages.length);
                         const text = (result?.data?.text || "").trim();
                         if (text) allText.push(text);
                     }
@@ -928,7 +1014,8 @@
                     showToast("Berhasil baca teks dari foto!");
                 } catch (err) {
                     console.error("Tesseract OCR error:", err);
-                    setOcrStatus("Gagal membaca foto. Coba klik Baca Ulang Foto.", "error");
+                    const reason = err?.message || "UNKNOWN_ERROR";
+                    setOcrStatus(`Gagal OCR (${reason}). Cek koneksi/ad-blocker lalu klik Baca Ulang Foto.`, "error");
                     showToast("Gagal membaca teks di foto.");
                 } finally {
                     ocrInFlight = false;
